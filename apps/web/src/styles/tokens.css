@@ -1,0 +1,13 @@
+:root {
+  --vellum: #e4d8b8;
+  --mist: #a0b3a9;
+  --grace: #f2c76a;
+  --grace-hi: #ffebb3;
+  --ember: #c0502e;
+  --night: #020505;
+  --f-title: "Cinzel", Georgia, serif;
+  --f-text: "EB Garamond", Georgia, serif;
+  --f-code: "DM Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+}
