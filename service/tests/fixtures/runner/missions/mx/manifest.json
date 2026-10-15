@@ -1,0 +1,13 @@
+{
+  "id": "mx",
+  "course": "CS101",
+  "number": "x",
+  "title": "Sandbox probe (test only)",
+  "version": 1,
+  "targets": ["probe.py"],
+  "checks": [
+    {"id": "write_home", "kind": "pytest", "test": "checks/test_escape.py::test_write_to_home", "on_fail": "blocked"},
+    {"id": "network", "kind": "pytest", "test": "checks/test_escape.py::test_open_socket", "on_fail": "blocked"},
+    {"id": "write_run_dir", "kind": "pytest", "test": "checks/test_escape.py::test_write_inside_run_folder", "on_fail": "should be allowed"}
+  ]
+}
