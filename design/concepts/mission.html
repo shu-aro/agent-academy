@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First light</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--vellum:#E4D8B8;--mist:#A0B3A9;--grace:#F2C76A;--grace-hi:#FFEBB3;--ember:#D9774F;--night:#03070A;
+--f-title:"Cinzel",Georgia,serif;--f-text:"EB Garamond",Georgia,serif;--f-code:"DM Mono",ui-monospace,monospace;
+--ease:cubic-bezier(.4,0,.2,1);--out:cubic-bezier(.16,1,.3,1)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:radial-gradient(120% 60% at 50% -10%,#16241f 0%,#060b0a 55%,#030607 100%) fixed;color:var(--vellum);font-family:var(--f-text);-webkit-font-smoothing:antialiased}
+.rail{max-width:520px;margin:0 auto;min-height:100%;padding:28px 30px 120px;position:relative}
+.embers{position:fixed;inset:0;pointer-events:none;z-index:0}
+.top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+.back{font:600 11.5px/1 var(--f-title);letter-spacing:.24em;text-transform:uppercase;color:var(--mist);text-decoration:none}
+.back:hover,.back:focus-visible{color:var(--grace-hi);outline:none}
+.coachpill{display:flex;align-items:center;gap:8px;font:400 14px/1 var(--f-text);color:var(--mist)}
+.coachpill i{width:7px;height:7px;border-radius:50%;background:var(--grace);box-shadow:0 0 10px var(--grace)}
+header.m{margin:30px 0 22px;position:relative;z-index:1}
+.k{font:600 11.5px/1 var(--f-title);letter-spacing:.34em;text-transform:uppercase;color:var(--grace)}
+h1{font:600 38px/1.05 var(--f-title);letter-spacing:.04em;margin:12px 0 10px;background:linear-gradient(180deg,#FFF4D4,#F2C76A 58%,#B5853A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font:italic 400 17px/1.4 var(--f-text);color:var(--mist)}
+.trail{display:flex;align-items:center;gap:0;margin:22px 0 4px;position:relative;z-index:1}
+.trail button{all:unset;cursor:pointer;width:26px;height:26px;display:grid;place-items:center;position:relative}
+.trail button i{width:9px;height:9px;transform:rotate(45deg);border:1px solid rgba(228,216,184,.35);transition:all .4s var(--out)}
+.trail button.done i{background:var(--grace);border-color:var(--grace);box-shadow:0 0 10px var(--grace)}
+.trail button.now i{border-color:var(--grace);background:rgba(242,199,106,.25);transform:rotate(45deg) scale(1.35);box-shadow:0 0 14px rgba(242,199,106,.6)}
+.trail .ln{flex:1;height:1px;background:linear-gradient(90deg,rgba(242,199,106,.5),rgba(228,216,184,.12))}
+.trail button:focus-visible i{outline:1px solid var(--grace-hi);outline-offset:4px}
+.steplabel{font:600 11px/1 var(--f-title);letter-spacing:.24em;text-transform:uppercase;color:var(--mist);margin-bottom:16px;position:relative;z-index:1}
+.card{position:relative;z-index:1;padding:24px 24px 22px;background:linear-gradient(180deg,rgba(9,15,13,.86),rgba(6,10,9,.8));border:1px solid rgba(242,199,106,.2);box-shadow:0 30px 70px rgba(0,0,0,.45);animation:in .6s var(--out) both}
+@keyframes in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card h2{font:600 24px/1.1 var(--f-title);letter-spacing:.03em;color:#F5EACB;margin-bottom:12px}
+.card p{font:400 17.5px/1.5 var(--f-text);margin-bottom:12px}
+.card p em{color:var(--grace-hi);font-style:italic}
+.code{position:relative;margin:6px 0 14px;padding:14px 74px 14px 16px;background:#020504;border:1px solid rgba(228,216,184,.12);font:400 14px/1.7 var(--f-code);color:#EDE2C4;white-space:pre;overflow-x:auto}
+.code .c{color:#7d8f87}
+.code button{all:unset;cursor:pointer;position:absolute;right:10px;top:10px;font:500 11px/1 var(--f-code);color:var(--mist);border:1px solid rgba(228,216,184,.2);padding:5px 7px}
+.code button:hover{color:var(--grace-hi);border-color:var(--grace)}
+.run{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:6px;padding:16px;font:700 14px/1 var(--f-title);letter-spacing:.2em;text-transform:uppercase;color:#170F05;background:linear-gradient(180deg,#F7D98C,#DDAE4E);box-shadow:0 0 30px rgba(242,199,106,.22);transition:box-shadow .3s var(--ease),transform .3s var(--out)}
+.run:hover,.run:focus-visible{box-shadow:0 0 44px rgba(242,199,106,.45);transform:translateY(-1px)}
+.run .spin{width:12px;height:12px;border:1.5px solid #170F05;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite;display:none}
+.running .run .spin{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.checks{list-style:none;margin:18px 0 4px;display:grid;gap:10px}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:12px;align-items:start;padding:12px 14px;border:1px solid rgba(228,216,184,.1);background:rgba(2,5,4,.5);animation:in .5s var(--out) both}
+.checks li:nth-child(2){animation-delay:.08s}.checks li:nth-child(3){animation-delay:.16s}
+.checks .st{width:22px;height:22px;display:grid;place-items:center;font:600 13px/1 var(--f-title)}
+.checks .pass .st{color:#170F05;background:var(--grace);box-shadow:0 0 12px rgba(242,199,106,.5)}
+.checks .fail .st{color:var(--ember);border:1px solid rgba(217,119,79,.6)}
+.checks .wait .st{color:var(--mist);border:1px dashed rgba(160,179,169,.5)}
+.checks b{display:block;font:600 12px/1.3 var(--f-title);letter-spacing:.16em;text-transform:uppercase;color:var(--vellum);margin-bottom:4px}
+.checks span.msg{font:400 16px/1.4 var(--f-text);color:var(--mist)}
+.checks .fail span.msg{color:#EBC9B6}
+.checks code{font:400 13.5px var(--f-code);color:var(--grace-hi)}
+.hints{margin-top:18px;border-top:1px solid rgba(228,216,184,.1);padding-top:16px}
+.hints button{all:unset;cursor:pointer;font:600 12px/1 var(--f-title);letter-spacing:.2em;text-transform:uppercase;color:var(--grace)}
+.hints button:hover,.hints button:focus-visible{color:var(--grace-hi)}
+.hints .note{font:italic 400 15px/1.4 var(--f-text);color:var(--mist);margin-top:8px}
+.hint{margin-top:12px;padding:12px 14px;border-left:2px solid var(--grace);background:rgba(242,199,106,.06);font:400 16.5px/1.45 var(--f-text);animation:in .5s var(--out) both}
+.hint small{display:block;font:600 10.5px/1 var(--f-title);letter-spacing:.22em;text-transform:uppercase;color:var(--grace);margin-bottom:6px}
+.side{position:relative;z-index:1;margin-top:24px;display:grid;gap:14px}
+.coach{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border:1px solid rgba(160,179,169,.25)}
+.coach p{font:400 16px/1.35 var(--f-text);color:var(--mist)}
+.coach p b{display:block;font:600 12px/1.3 var(--f-title);letter-spacing:.18em;text-transform:uppercase;color:var(--vellum);margin-bottom:3px}
+.coach button{all:unset;cursor:pointer;white-space:nowrap;font:600 12px/1 var(--f-title);letter-spacing:.2em;text-transform:uppercase;color:var(--vellum);border:1px solid rgba(228,216,184,.35);padding:11px 13px}
+.coach button:hover,.coach button:focus-visible{border-color:var(--grace);color:var(--grace-hi)}
+.terms{display:flex;flex-wrap:wrap;gap:8px}
+.terms button{all:unset;cursor:pointer;font:400 13px/1 var(--f-code);color:var(--vellum);border:1px solid rgba(228,216,184,.18);padding:7px 9px;transition:all .25s var(--ease)}
+.terms button:hover,.terms button:focus-visible{border-color:var(--grace);color:var(--grace-hi)}
+.terms .lbl{width:100%;font:600 11px/1 var(--f-title);letter-spacing:.24em;text-transform:uppercase;color:var(--mist);margin-bottom:2px}
+.rest{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(520px,100%);padding:16px 30px 22px;background:linear-gradient(180deg,rgba(3,6,7,0),#030607 40%);display:flex;justify-content:space-between;align-items:center;z-index:2}
+.rest a{font:600 11.5px/1 var(--f-title);letter-spacing:.24em;text-transform:uppercase;color:var(--mist);text-decoration:none}
+.rest a:hover{color:var(--grace-hi)}
+.rest small{font:italic 400 14px/1 var(--f-text);color:rgba(160,179,169,.8)}
+.lit{position:fixed;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none;opacity:0}
+.lit::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 40% at 50% 45%,rgba(242,199,106,.16),rgba(0,0,0,.7) 70%)}
+.lit div{position:relative;text-align:center}
+.lit p{font:600 clamp(30px,8vw,48px)/1 var(--f-title);letter-spacing:.3em;background:linear-gradient(180deg,#FFF6DA,#F2C76A 55%,#AF7D33);-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.lit em{display:block;margin-top:14px;font:italic 400 20px var(--f-text);color:var(--vellum)}
+.lit.show{animation:lit 4s var(--ease) forwards}.lit.show p{animation:spread 4s var(--out) forwards}
+@keyframes lit{0%{opacity:0}14%{opacity:1}78%{opacity:1}100%{opacity:0}}
+@keyframes spread{from{letter-spacing:.7em;filter:blur(8px)}to{letter-spacing:.3em;filter:blur(0)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
+.still *,.still *::before,.still *::after{animation-duration:.01ms!important;animation-delay:0s!important}
+</style>
+</head>
+<body>
+<canvas class="embers" id="embers" aria-hidden="true"></canvas>
+<main class="rail">
+  <div class="top"><a class="back" href="home.html">← The lantern</a><span class="coachpill"><i></i>Coach ready</span></div>
+  <header class="m">
+    <p class="k">Mission 1a · CS101</p>
+    <h1>First light</h1>
+    <p class="sub">Run a file, read a failing check, fix one line, save your first commit.</p>
+  </header>
+  <nav class="trail" aria-label="Steps" id="trail"></nav>
+  <p class="steplabel" id="steplabel"></p>
+  <section class="card" id="card" aria-live="polite"></section>
+  <div class="side">
+    <div class="coach"><p><b>Stuck, or curious?</b>Your coach can read this mission and your file, but it can't write your code.</p><button type="button">Ask the coach</button></div>
+    <div class="terms" aria-label="Words in this mission"><span class="lbl">Words you'll meet</span><button>terminal</button><button>run</button><button>variable</button><button>string</button><button>print</button><button>traceback</button><button>commit</button></div>
+  </div>
+</main>
+<div class="rest"><a href="home.html">Rest here</a><small>Your place is saved as you go</small></div>
+<div class="lit" id="lit" aria-live="polite"><div><p>Lantern lit</p><em>Running a file · practised</em></div></div>
+<script>
+(() => {
+  if (location.search.includes('still')) document.documentElement.classList.add('still');
+  const STEPS = [
+    { t: 'Run it', body: `<p>Open Terminal, go to your project, and run the file:</p>
+      <div class="code"><button type="button">copy</button>cd ~/company-research-lab
+python3 first_light.py</div>
+      <p>You should see <em>The first brief is about: ????</em>. That line came from <em>print</em>, on the last line of your file.</p>` },
+    { t: 'Run the check', body: `<p>Press <em>Run check</em>. It will fail, and that's the point. Read what it expected, and what it got.</p>`, check: true },
+    { t: 'Fix one line', body: `<p>Open <em>first_light.py</em> in your editor. Change the value between the quotes to the company from your brief. Keep the quotes, then save.</p>
+      <div class="code"><button type="button">copy</button>COMPANY = "????"   <span class="c"># TODO(human): the company's name</span></div>`, check: true, hints: true },
+    { t: 'Break it on purpose', body: `<p>Delete the closing quote, save, and run the file. Python prints a <em>traceback</em>. Read it from the bottom: the last line names the mistake (<em>SyntaxError</em>), and the lines above say where it is.</p><p>Put the quote back when you've read it.</p>` },
+    { t: 'Save your work', body: `<p>A commit is a saved snapshot of your code, with a note about what changed:</p>
+      <div class="code"><button type="button">copy</button>git add first_light.py
+git commit -m "First light"</div>`, check: true },
+    { t: 'Lantern lit', body: `<p>Every check passed. You ran a program, read a failing check, fixed it, broke it on purpose, and saved it.</p><p>On the Chart, <em>Running a file</em> and <em>Terminal</em> are now lanterns. In three days an echo will ask you to do it again from memory. That's how practised turns into demonstrated.</p>` }
+  ];
+  const RESULTS = {
+    fail: [['pass', 'Runs', 'Your file ran without errors.'], ['fail', 'Company', 'Expected <code>HeyClicky</code>, got <code>????</code>. Look at what’s between the quotes.'], ['wait', 'Committed', 'Not checked until the company is right.']],
+    fixed: [['pass', 'Runs', 'Your file ran without errors.'], ['pass', 'Company', 'It prints the company from your brief.'], ['fail', 'Committed', 'Your fix isn’t in a commit yet. Run the two git commands in step 5.']],
+    done: [['pass', 'Runs', 'Your file ran without errors.'], ['pass', 'Company', 'It prints the company from your brief.'], ['pass', 'Committed', 'Your latest commit holds the fix.']]
+  };
+  const HINTS = ['Which company was Mission 0’s brief about? The one Farza founded.', 'The value goes between the quotes on the line that starts with COMPANY.', 'Change the line to: COMPANY = "HeyClicky"'];
+  let step = Number(new URLSearchParams(location.search).get('step') || 2), shown = 0, attempt = 0;
+  const trail = document.getElementById('trail'), card = document.getElementById('card'), label = document.getElementById('steplabel');
+  function render() {
+    trail.innerHTML = STEPS.map((s, i) => `${i ? '<span class="ln"></span>' : ''}<button type="button" aria-label="Step ${i + 1}: ${s.t}" class="${i < step ? 'done' : i === step ? 'now' : ''}" data-i="${i}"><i></i></button>`).join('');
+    trail.querySelectorAll('button').forEach(b => b.onclick = () => { step = +b.dataset.i; shown = 0; render(); });
+    const s = STEPS[step];
+    label.textContent = `Step ${step + 1} of ${STEPS.length}`;
+    const res = s.check ? (step === 1 || (step === 2 && attempt === 0) ? RESULTS.fail : step === 2 ? RESULTS.fixed : attempt ? RESULTS.done : RESULTS.fixed) : null;
+    card.innerHTML = `<h2>${s.t}</h2>${s.body}
+      ${s.check ? `<button class="run" type="button" id="run"><span class="spin"></span>Run check</button>
+      <ul class="checks">${res.map(([st, n, m]) => `<li class="${st}"><span class="st">${st === 'pass' ? '✓' : st === 'fail' ? '✕' : '·'}</span><div><b>${n}</b><span class="msg">${m}</span></div></li>`).join('')}</ul>` : ''}
+      ${s.hints ? `<div class="hints"><button type="button" id="hint">${shown < HINTS.length ? `Need a nudge? (${shown + 1} of ${HINTS.length})` : 'All hints shown'}</button><p class="note">Hints never cost you anything. They're noted, so later you can see how far you've come on your own.</p>${HINTS.slice(0, shown).map((h, i) => `<div class="hint"><small>Hint ${i + 1}</small>${h}</div>`).join('')}</div>` : ''}`;
+    const run = document.getElementById('run');
+    if (run) run.onclick = () => { card.classList.add('running'); setTimeout(() => { card.classList.remove('running'); attempt++; if (step === 4) { lit(); } render(); }, 900); };
+    const hb = document.getElementById('hint'); if (hb) hb.onclick = () => { if (shown < HINTS.length) { shown++; render(); } };
+  }
+  function lit() { const l = document.getElementById('lit'); l.classList.remove('show'); void l.offsetWidth; l.classList.add('show'); setTimeout(() => { step = 5; render(); }, 1600); }
+  render();
+  // drifting embers behind the rail
+  const cv = document.getElementById('embers'), g = cv.getContext('2d'); let W, H, P = [];
+  const size = () => { W = cv.width = innerWidth; H = cv.height = innerHeight; P = Array.from({ length: 40 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 0.6 + Math.random() * 1.4, v: 0.15 + Math.random() * 0.35, p: Math.random() * 9 })); };
+  size(); addEventListener('resize', size);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('still');
+  (function f(t) { g.clearRect(0, 0, W, H); for (const e of P) { if (!reduce) { e.y -= e.v; e.x += Math.sin(t / 1500 + e.p) * 0.2; if (e.y < -10) { e.y = H + 10; e.x = Math.random() * W; } } const a = 0.25 + 0.35 * Math.sin(t / 900 + e.p) ** 2; g.fillStyle = `rgba(255,214,140,${a})`; g.beginPath(); g.arc(e.x, e.y, e.r, 0, Math.PI * 2); g.fill(); } if (!reduce) requestAnimationFrame(f); })(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Archive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--vellum:#E4D8B8;--mist:#A0B3A9;--grace:#F2C76A;--grace-hi:#FFEBB3;--ember:#D9774F;--ink:#2B2117;--paper:#D9C9A2;
+--f-title:"Cinzel",Georgia,serif;--f-text:"EB Garamond",Georgia,serif;--f-code:"DM Mono",ui-monospace,monospace;
+--ease:cubic-bezier(.4,0,.2,1);--out:cubic-bezier(.16,1,.3,1);--edge:clamp(20px,3.4vw,52px)}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#050807;color:var(--vellum);font-family:var(--f-text);overflow:hidden;-webkit-font-smoothing:antialiased}
+.room{position:fixed;inset:0;background:radial-gradient(70% 60% at 42% 48%,#1b211a 0%,#0b100e 52%,#040606 100%)}
+.room::after{content:"";position:absolute;inset:0;background:radial-gradient(40% 32% at 40% 46%,rgba(242,199,106,.10),rgba(0,0,0,0) 70%);animation:flick 5s ease-in-out infinite}
+@keyframes flick{0%,100%{opacity:.85}50%{opacity:1}}
+header{position:fixed;left:var(--edge);top:var(--edge);z-index:3}
+header .k{font:600 11.5px/1 var(--f-title);letter-spacing:.36em;text-transform:uppercase;color:var(--grace)}
+header h1{font:600 clamp(28px,2.6vw,38px)/1 var(--f-title);letter-spacing:.05em;margin:12px 0 10px;background:linear-gradient(180deg,#FFF4D4,#F2C76A 55%,#AF7D33);-webkit-background-clip:text;background-clip:text;color:transparent}
+header p{font:400 16px/1.45 var(--f-text);color:var(--mist);max-width:360px}
+header p b{font-weight:500;color:var(--vellum)}
+.back{position:fixed;right:32px;top:var(--edge);z-index:5;font:600 12px/1 var(--f-title);letter-spacing:.24em;text-transform:uppercase;color:var(--mist);text-decoration:none}
+.back:hover,.back:focus-visible{color:var(--grace-hi);outline:none}
+.board{position:fixed;left:0;right:420px;top:0;bottom:0;z-index:2}
+svg.threads{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.note{position:absolute;width:236px;padding:16px 16px 14px 18px;background:linear-gradient(170deg,#E6D7B0 0%,#D3C196 100%);color:var(--ink);box-shadow:0 14px 34px rgba(0,0,0,.55),inset 0 0 40px rgba(120,88,42,.18);cursor:pointer;transition:transform .45s var(--out),box-shadow .45s var(--out);border:0;text-align:left;font:inherit}
+.note:hover,.note:focus-visible{transform:translateY(-4px) rotate(var(--r,0deg));box-shadow:0 22px 44px rgba(0,0,0,.6),0 0 0 1px rgba(242,199,106,.6),inset 0 0 40px rgba(120,88,42,.18);outline:none}
+.note{transform:rotate(var(--r,0deg))}
+.note.sel{box-shadow:0 22px 44px rgba(0,0,0,.6),0 0 0 2px var(--grace),0 0 30px rgba(242,199,106,.35),inset 0 0 40px rgba(120,88,42,.18)}
+.note .src{font:600 9.5px/1 var(--f-title);letter-spacing:.2em;text-transform:uppercase;color:#6b5330;margin-bottom:8px;display:flex;justify-content:space-between;gap:8px}
+.note .stmt{font:500 16.5px/1.32 var(--f-text);color:#231a10}
+.note .date{margin-top:8px;font:italic 400 13px/1 var(--f-text);color:#6b5330}
+.seal{position:absolute;right:-12px;top:-12px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:700 12px/1 var(--f-title)}
+.seal.v{background:radial-gradient(circle at 35% 35%,#FFE7A0,#C9902F 60%,#7F5517);color:#3a2408;box-shadow:0 3px 10px rgba(0,0,0,.5),0 0 14px rgba(242,199,106,.4)}
+.seal.u{background:radial-gradient(circle at 35% 35%,#9a8a7a,#5d5148 70%);color:#2a221c;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+.seal.u::after{content:"";position:absolute;width:30px;height:2px;background:#2a221c;transform:rotate(-38deg)}
+.ribbon{position:absolute;left:-6px;top:14px;padding:4px 10px 4px 12px;background:#7d2f2a;color:#f1dcc2;font:600 9px/1 var(--f-title);letter-spacing:.2em;text-transform:uppercase;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.ribbon~.src{margin-top:26px}
+.proposal{position:absolute;width:300px;padding:20px 20px 18px;background:linear-gradient(180deg,rgba(14,19,16,.94),rgba(8,12,10,.94));border:1px solid rgba(242,199,106,.5);box-shadow:0 0 40px rgba(242,199,106,.14),0 24px 60px rgba(0,0,0,.6);cursor:pointer;text-align:left;font:inherit;color:inherit}
+.proposal .k{font:600 10.5px/1 var(--f-title);letter-spacing:.26em;text-transform:uppercase;color:var(--grace)}
+.proposal h3{font:500 18.5px/1.32 var(--f-text);color:#F3E8C9;margin:10px 0 8px}
+.proposal p{font:italic 400 15px/1.4 var(--f-text);color:var(--mist)}
+.proposal .who{margin-top:10px;font:400 12.5px/1 var(--f-code);color:rgba(160,179,169,.8)}
+.chain{position:fixed;right:0;top:0;bottom:0;width:420px;z-index:3;padding:var(--edge) 32px 28px;background:linear-gradient(180deg,rgba(8,12,11,.97),rgba(5,8,7,.98));border-left:1px solid rgba(242,199,106,.2);overflow:auto}
+.chain .k{font:600 11px/1 var(--f-title);letter-spacing:.3em;text-transform:uppercase;color:var(--mist);margin-top:44px}
+.chain h2{font:500 23px/1.3 var(--f-text);color:#F5EACB;margin:12px 0 20px}
+.link{position:relative;padding:0 0 18px 26px;border-left:1px solid rgba(242,199,106,.35);margin-left:7px}
+.link:last-of-type{border-left-color:transparent}
+.link::before{content:"";position:absolute;left:-7px;top:2px;width:13px;height:13px;transform:rotate(45deg);background:#0a0f0d;border:1px solid var(--grace)}
+.link.ok::before{background:var(--grace);box-shadow:0 0 10px rgba(242,199,106,.6)}
+.link b{display:block;font:600 11px/1.3 var(--f-title);letter-spacing:.2em;text-transform:uppercase;color:var(--grace);margin-bottom:5px}
+.link span{font:400 16px/1.45 var(--f-text);color:var(--vellum)}
+.link small{display:block;margin-top:3px;font:400 12.5px/1.4 var(--f-code);color:var(--mist)}
+.page{margin-top:6px;padding:14px 16px;background:#E9DCB8;color:#2b2117;font:400 15px/1.55 var(--f-text);box-shadow:inset 0 0 30px rgba(120,88,42,.2)}
+.page mark{background:linear-gradient(180deg,rgba(242,199,106,.25),rgba(242,199,106,.75));color:#1d1408;padding:0 2px;box-shadow:0 0 0 1px rgba(160,110,30,.5);animation:mk 1.6s var(--out) both}
+@keyframes mk{from{background-size:0 100%}to{background-size:100% 100%}}
+.page .dim{color:rgba(43,33,23,.55)}
+.decide{margin-top:20px;padding-top:18px;border-top:1px solid rgba(228,216,184,.12)}
+.decide p{font:400 15px/1.45 var(--f-text);color:var(--mist);margin-bottom:12px}
+.decide .row{display:flex;gap:10px}
+.decide button{all:unset;box-sizing:border-box;cursor:pointer;flex:1;text-align:center;padding:12px 10px;font:600 12px/1 var(--f-title);letter-spacing:.18em;text-transform:uppercase;border:1px solid rgba(228,216,184,.3);color:var(--vellum)}
+.decide button.yes{background:linear-gradient(180deg,#F7D98C,#DDAE4E);color:#170F05;border-color:var(--grace)}
+.decide button:hover,.decide button:focus-visible{border-color:var(--grace-hi)}
+.legend{position:fixed;left:var(--edge);bottom:var(--edge);z-index:3;display:flex;gap:22px;font:400 15px/1 var(--f-text);color:var(--mist)}
+.legend span{display:flex;align-items:center;gap:9px}
+.legend i{width:14px;height:14px;border-radius:50%}
+.legend .v{background:radial-gradient(circle at 35% 35%,#FFE7A0,#C9902F 60%,#7F5517)}
+.legend .u{background:#5d5148;position:relative}.legend .u::after{content:"";position:absolute;left:1px;top:6px;width:12px;height:2px;background:#2a221c;transform:rotate(-38deg)}
+.legend .r{width:14px;height:8px;border-radius:0;background:#7d2f2a}
+.fresh{position:fixed;left:var(--edge);bottom:calc(var(--edge) + 30px);z-index:3;font:400 14px/1 var(--f-text);color:rgba(160,179,169,.85)}
+.fresh b{font:600 12px/1 var(--f-title);color:var(--grace);letter-spacing:.06em}
+.thread{fill:none;stroke:rgba(242,199,106,.7);stroke-width:1.6;stroke-dasharray:6 7;animation:flow 2.4s linear infinite;filter:drop-shadow(0 0 4px rgba(242,199,106,.6))}
+@keyframes flow{to{stroke-dashoffset:-26}}
+.pin{fill:#F2C76A;filter:drop-shadow(0 0 6px rgba(242,199,106,.9))}
+.enter{animation:drop .8s var(--out) both}
+@keyframes drop{from{opacity:0;transform:translateY(-14px) rotate(var(--r,0deg))}to{opacity:1;transform:rotate(var(--r,0deg))}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
+.still *,.still *::before,.still *::after{animation-duration:.01ms!important;animation-delay:0s!important}
+</style>
+</head>
+<body>
+<div class="room" aria-hidden="true"></div>
+<header>
+  <p class="k">The Archive · Brief</p>
+  <h1>HeyClicky · Farza</h1>
+  <p><b>Y Combinator, Spring 2026.</b> Built from 3 saved pages. Every note shows where it came from. Nothing here is sent anywhere.</p>
+</header>
+<a class="back" href="home.html">Back to the lantern</a>
+<section class="board" id="board" aria-label="Evidence board">
+  <svg class="threads" id="threads" aria-hidden="true"></svg>
+</section>
+<aside class="chain" id="chain" aria-live="polite"></aside>
+<p class="fresh">Pages saved <b>16 Oct</b> · next look <b>23 Oct</b></p>
+<div class="legend"><span><i class="v"></i>Quote verified in the saved page</span><span><i class="u"></i>Unverified claim</span><span><i class="r"></i>From you</span></div>
+<script>
+(() => {
+  if (location.search.includes('still')) document.documentElement.classList.add('still');
+  const NOTES = [
+    { id: 'founder', x: .07, y: .34, r: -1.6, src: 'farza.com', seal: 'v', stmt: 'Farza is the founder of HeyClicky.', date: 'No date on the page',
+      chain: { obs: 'Farza is the founder of HeyClicky.', snap: 'farza.com · saved 16 Oct 2026, 02:46', page: ['<span class="dim">…</span>', '<mark>im currently the founder of heyclicky</mark>', '. in the past, i was the founder of buildspace <span class="dim">…</span>'] } },
+    { id: 'email', x: .3, y: .25, r: 1.2, src: 'farza.com', seal: 'v', stmt: 'Farza generally answers emails under 300 characters that have a clear ask.', date: 'No date on the page',
+      chain: { obs: 'Farza generally answers emails under 300 characters that have a clear ask.', snap: 'farza.com · saved 16 Oct 2026, 02:46', page: ['<span class="dim">p.s: if you wanna contact me ping farza@heyclicky.com, </span>', '<mark>i generally respond to most emails under 300 characters with a clear ask</mark>', '.'] } },
+    { id: 'batch', x: .09, y: .64, r: 1.4, src: 'ycombinator.com', seal: 'v', stmt: "HeyClicky is in Y Combinator's Spring 2026 batch.", date: 'No date on the page',
+      chain: { obs: "HeyClicky is in Y Combinator's Spring 2026 batch.", snap: 'ycombinator.com/companies/heyclicky · saved 16 Oct 2026', page: ['<span class="dim">Founded: 2026 · </span>', '<mark>Batch: Spring 2026</mark>', '<span class="dim"> · Location: San Francisco</span>'] } },
+    { id: 'creators', x: .33, y: .55, r: -1, src: 'ycombinator.com', seal: 'v', stmt: 'Content creators use HeyClicky to learn programs like After Effects and DaVinci Resolve.', date: 'No date on the page',
+      chain: { obs: 'Content creators use HeyClicky to learn programs like After Effects and DaVinci Resolve.', snap: 'ycombinator.com/companies/heyclicky · saved 16 Oct 2026', page: ['<span class="dim">We’re seeing kids use it make games, founders use it to research their competitors, … and </span>', '<mark>content creators using it to learn complex programs After Effects and DaVinci Resolve</mark>', '.'] } },
+    { id: 'latest', x: .56, y: .7, r: 1.8, src: 'heyclicky.com/changelog', seal: 'v', stmt: 'v1.0.53: several accounts per app.', date: 'Shipped 2 Oct 2026, its own date',
+      chain: { obs: 'HeyClicky v1.0.53 (2 Oct 2026): several accounts per app.', snap: 'heyclicky.com/changelog · entry v1.0.53 (2026-10-02)', page: ['<span class="dim">v1.0.53 · Oct 2, 2026 · </span>', '<mark>Several accounts per app, and a pile of fixes</mark>', ''] } },
+    { id: 'interest', x: .58, y: .2, r: -1.4, src: 'You, 15 Oct', ribbon: true, stmt: 'You admire the colour grading in Farza’s reels.', date: 'Told by you, not found in a source',
+      chain: { obs: 'You admire the colour grading in Farza’s reels.', snap: 'From you · no page behind it, and that’s fine: it’s about you, not him', page: null } }
+  ];
+  const board = document.getElementById('board'), svg = document.getElementById('threads'), chain = document.getElementById('chain');
+  let sel = 'creators';
+  const prop = document.createElement('button'); prop.className = 'proposal enter'; prop.style.animationDelay = '.5s';
+  prop.innerHTML = '<p class="k">Proposed connection</p><h3>A specific, honest opener: HeyClicky is used to learn DaVinci Resolve, and you colour-grade.</h3><p>A reason to write, not proof he wants to hear it.</p><p class="who">proposed by an agent · waiting for you</p>';
+  prop.onclick = () => select('proposal'); board.appendChild(prop);
+  NOTES.forEach((n, i) => {
+    const b = document.createElement('button'); b.className = 'note enter'; b.style.setProperty('--r', n.r + 'deg'); b.style.animationDelay = (i * 0.08) + 's'; b.dataset.id = n.id;
+    b.innerHTML = `${n.ribbon ? '<span class="ribbon">From you</span>' : `<span class="seal ${n.seal}" title="${n.seal === 'v' ? 'Quote verified in the saved page' : 'Unverified claim'}">${n.seal === 'v' ? '✓' : ''}</span>`}<p class="src"><span>${n.src}</span></p><p class="stmt">${n.stmt}</p><p class="date">${n.date}</p>`;
+    b.onclick = () => select(n.id); board.appendChild(b);
+  });
+  function layout() {
+    const W = board.clientWidth, H = innerHeight;
+    NOTES.forEach(n => { const el = board.querySelector(`[data-id="${n.id}"]`); el.style.left = (n.x * W + 30) + 'px'; el.style.top = (n.y * H) + 'px'; });
+    prop.style.left = (W * 0.6) + 'px'; prop.style.top = (H * 0.42) + 'px';
+    const pr = prop.getBoundingClientRect(), P = [pr.left + 12, pr.top + pr.height * 0.5];
+    const c = id => { const r = board.querySelector(`[data-id="${id}"]`).getBoundingClientRect(); return r.right < pr.left ? [r.right - 8, r.top + r.height * 0.5] : [r.left + r.width * 0.5, r.bottom - 6]; };
+    svg.innerHTML = ['creators', 'interest'].map(id => { const [x, y] = c(id); const mx = (x + P[0]) / 2, my = (y + P[1]) / 2 + 30; return `<path class="thread" d="M${x} ${y} Q${mx} ${my} ${P[0]} ${P[1]}"/><circle class="pin" cx="${x}" cy="${y}" r="3.5"/>`; }).join('') + `<circle class="pin" cx="${P[0]}" cy="${P[1]}" r="4"/>`;
+  }
+  function select(id) {
+    sel = id; board.querySelectorAll('.note').forEach(n => n.classList.toggle('sel', n.dataset.id === id));
+    if (id === 'proposal') {
+      chain.innerHTML = `<p class="k">Proposed connection</p><h2>Is this worth writing about?</h2>
+        <div class="link ok"><b>Supported by</b><span>Content creators use HeyClicky to learn DaVinci Resolve.</span><small>ycombinator.com · quote verified</small></div>
+        <div class="link ok"><b>And by</b><span>You admire the colour grading in his reels.</span><small>from you</small></div>
+        <div class="link"><b>Still unknown</b><span>Whether Farza cares about colour-grading workflows, and whether HeyClicky wants creator feedback now.</span></div>
+        <div class="decide"><p>This is the agent's suggestion. It becomes part of your plan only if you say so, and your choice is recorded.</p>
+        <div class="row"><button class="yes" type="button">Keep it</button><button type="button">Edit</button><button type="button">Set aside</button></div></div>`;
+      return;
+    }
+    const n = NOTES.find(x => x.id === id), ch = n.chain;
+    chain.innerHTML = `<p class="k">Follow the chain</p><h2>${ch.obs}</h2>
+      <div class="link ok"><b>The note</b><span>${n.ribbon ? 'Something you told the academy about yourself.' : 'A claim the pipeline wrote down, word for word from a page.'}</span></div>
+      <div class="link ok"><b>The saved page</b><span>${ch.snap}</span><small>${n.ribbon ? '' : 'saved once, never changed afterwards'}</small></div>
+      ${ch.page ? `<div class="link ok"><b>The exact words</b><span>Found in the saved page:</span><div class="page">${ch.page.join('')}</div></div>` : '<div class="link ok"><b>No page needed</b><span>It stays labelled as yours, and never becomes a fact about Farza.</span></div>'}`;
+  }
+  addEventListener('resize', layout); layout(); select(new URLSearchParams(location.search).get('note') || sel);
+  setTimeout(layout, 900);
+})();
+</script>
+</body>
+</html>
