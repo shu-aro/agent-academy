@@ -75,3 +75,7 @@ def test_quote_check() -> None:
     assert not text.contains_quote(farza_text, "Farza answers short emails quickly")
     # Too short
     assert not text.contains_quote(farza_text, "the founder")
+
+
+def test_entities_decoded() -> None:
+    assert text.extract_text("<p>a &amp; b &lt;3 &#x27;q&#x27;</p>") == "a & b <3 'q'"

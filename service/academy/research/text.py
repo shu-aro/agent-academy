@@ -60,7 +60,7 @@ def _decode_html_entities(text: str) -> str:
 
 class _HTMLTextExtractor(html.parser.HTMLParser):
     def __init__(self) -> None:
-        super().__init__(convert_charrefs=False)
+        super().__init__(convert_charrefs=True)
         self._lines: list[str] = []
         self._current_line_parts: list[str] = []
         self._skip_depth = 0
@@ -95,27 +95,7 @@ class _HTMLTextExtractor(html.parser.HTMLParser):
         if self._skip_depth > 0:
             return
         if data:
-            # Decode entities
-            decoded = html.unescape(data)
-            if decoded:
-                self._current_line_parts.append(decoded)
-
-    def handle_entityref(self, name: str) -> None:
-        if self._skip_depth > 0:
-            return
-        self._current_line_parts.append(html.entities.html5.get(f"&{name};", f"&{name};"))
-
-    def handle_charref(self, name: str) -> None:
-        if self._skip_depth > 0:
-            return
-        try:
-            if name.startswith(("x", "X")):
-                char = chr(int(name[1:], 16))
-            else:
-                char = chr(int(name))
-            self._current_line_parts.append(char)
-        except (ValueError, OverflowError):
-            self._current_line_parts.append(f"&#{name};")
+            self._current_line_parts.append(data)
 
     def _flush_current_line(self) -> None:
         if self._current_line_parts:
