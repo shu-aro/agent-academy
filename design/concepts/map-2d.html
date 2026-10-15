@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Chart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#0D1411; --vellum:#D8C9A3; --mist:#8FA39A; --grace:#F0C665; --ember:#C0502E; --ink:#2B2117;
+  --hair:rgba(240,198,101,.32);
+  --f-display:"Cinzel",Georgia,serif; --f-chart:"Cinzel",Georgia,serif;
+  --f-body:"EB Garamond",Georgia,serif; --f-mono:"DM Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.4,0,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#060908;color:var(--vellum);font-family:var(--f-body);overflow:hidden;-webkit-font-smoothing:antialiased;font-variant-numeric:lining-nums}
+.topbar{position:fixed;inset:0 0 auto 0;height:56px;display:flex;align-items:center;gap:22px;padding:0 24px 0 28px;background:linear-gradient(180deg,#0B110F,#070B0A);border-bottom:1px solid var(--hair);z-index:5}
+.brand{display:flex;align-items:baseline;gap:14px}
+.brand b{font:600 15px/1 var(--f-display);letter-spacing:.24em;text-transform:uppercase;color:var(--grace)}
+.brand span{font:italic 400 19px/1 var(--f-body);color:var(--mist)}
+.toggle{display:flex;border:1px solid rgba(216,201,163,.22);margin-left:auto}
+.toggle button{font:600 12px/1 var(--f-display);letter-spacing:.16em;text-transform:uppercase;padding:9px 16px;background:transparent;color:var(--mist);border:0;cursor:pointer}
+.toggle button[aria-pressed="true"]{background:rgba(240,198,101,.14);color:var(--grace)}
+.tally{font:400 15.5px/1 var(--f-body);color:var(--mist);margin-left:auto}
+.tally b{font:600 15px/1 var(--f-display);color:var(--grace);letter-spacing:.04em}
+.back{font:600 12px/1 var(--f-display);letter-spacing:.14em;text-transform:uppercase;color:var(--vellum);border:1px solid rgba(216,201,163,.3);padding:9px 14px;background:transparent;cursor:pointer;text-decoration:none}
+.toggle button:focus-visible,.back:focus-visible,.btn:focus-visible{outline:1px solid var(--grace);outline-offset:3px}
+.stage{position:fixed;top:56px;left:0;right:380px;bottom:0;overflow:hidden;background:#060908}
+.stage>canvas,.stage>svg{position:absolute;inset:0;width:100%;height:100%}
+#fog,#over{pointer-events:none}
+#over .hit{pointer-events:auto}
+/* map ink */
+.lbl{font:500 15.5px var(--f-body);fill:var(--ink);paint-order:stroke;stroke:#D6C59A;stroke-width:4.5px;stroke-linejoin:round}
+.lbl.demo{font-weight:600}
+.lbl.cur{font-weight:600}
+.sub{font:italic 500 13.5px var(--f-body);fill:#6A4F22;paint-order:stroke;stroke:#D6C59A;stroke-width:4px}
+.flowtag{font:700 9.5px var(--f-display);letter-spacing:.14em;text-transform:uppercase;fill:#7A5A1E;opacity:0;transition:opacity .4s var(--ease);paint-order:stroke;stroke:#D6C59A;stroke-width:3px}
+.flow .flowtag{opacity:1}
+.region{font:600 25px var(--f-chart);letter-spacing:.16em;fill:rgba(43,33,23,.84);paint-order:stroke;stroke:#D6C59A;stroke-width:5px;stroke-linejoin:round}
+.region-sub{font:600 10px var(--f-display);letter-spacing:.26em;fill:rgba(43,33,23,.7);paint-order:stroke;stroke:#D6C59A;stroke-width:4px;stroke-linejoin:round}
+.fogregion{font:500 21px var(--f-chart);letter-spacing:.16em;fill:rgba(216,201,163,.56)}
+.fogsub{font:600 9.5px var(--f-display);letter-spacing:.26em;fill:rgba(143,163,154,.7)}
+.node{cursor:pointer;outline:none}
+.node .ring-focus{fill:none;stroke:var(--grace);stroke-width:2;opacity:0}
+.node:focus-visible .ring-focus,.node.sel .ring-focus{opacity:1}
+.node:hover .core{filter:brightness(1.06)}
+.edge .q{font:italic 500 13px var(--f-body);fill:rgba(216,201,163,.8)}
+.edge-lbl{font:italic 400 15px var(--f-body);fill:rgba(216,201,163,.82)}
+.pulse{fill:none;stroke:var(--grace);stroke-width:1.5;animation:pulse 2.4s var(--ease) infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{0%{opacity:.85;transform:scale(.7)}100%{opacity:0;transform:scale(1.6)}}
+.guide{fill:none;stroke:#F3CC6E;stroke-width:2.6;stroke-linecap:round;stroke-dasharray:2 9;animation:march 1.6s linear infinite}
+@keyframes march{to{stroke-dashoffset:-22}}
+/* drawer */
+.drawer{position:fixed;top:56px;right:0;bottom:0;width:380px;background:linear-gradient(180deg,#0C1210 0%,#080C0B 100%);border-left:1px solid var(--hair);padding:28px 28px 26px;overflow:auto;z-index:4}
+.d-eyebrow{font:600 11.5px/1 var(--f-display);letter-spacing:.24em;text-transform:uppercase;color:var(--mist)}
+.d-title{font:600 36px/1.05 var(--f-display);color:#F3E8C9;margin:12px 0 12px;letter-spacing:.02em}
+.state{display:inline-flex;align-items:center;gap:8px;font:600 11px/1 var(--f-display);letter-spacing:.24em;text-transform:uppercase;padding:7px 10px;border:1px solid}
+.state svg{width:12px;height:12px}
+.state.demo{color:#F6D688;border-color:rgba(240,198,101,.6);background:rgba(240,198,101,.10)}
+.state.prac,.state.cur{color:var(--grace);border-color:rgba(240,198,101,.42)}
+.state.seen{color:var(--vellum);border-color:rgba(216,201,163,.3)}
+.state.edge{color:var(--mist);border-color:rgba(143,163,154,.4);border-style:dashed}
+.plain{font:400 17.5px/1.5 var(--f-body);color:var(--vellum);margin:16px 0 4px}
+.d-sec{border-top:1px solid rgba(216,201,163,.12);padding:13px 0}
+.d-sec h3{font:600 11px/1 var(--f-display);letter-spacing:.28em;text-transform:uppercase;color:var(--grace);margin-bottom:10px}
+.d-sec p{font:400 16.5px/1.45 var(--f-body);color:var(--vellum)}
+.evidence{list-style:none;display:grid;gap:9px}
+.evidence li{display:grid;grid-template-columns:58px 1fr;gap:10px;font:400 16px/1.38 var(--f-body)}
+.evidence time{font:600 11px/1.9 var(--f-display);letter-spacing:.1em;color:var(--mist);text-transform:uppercase}
+.evidence .help{display:block;font:italic 400 14.5px/1.3 var(--f-body);color:var(--mist)}
+.evidence li.next{opacity:.7}
+.evidence .none{font-style:italic;color:var(--mist)}
+.tracks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.track{border:1px solid rgba(216,201,163,.14);padding:11px 12px}
+.track h4{font:600 10.5px/1 var(--f-display);letter-spacing:.24em;text-transform:uppercase;color:var(--mist);margin-bottom:8px}
+.track p{font:600 16px/1.15 var(--f-display);color:var(--vellum);letter-spacing:.02em}
+.track p.lit{color:var(--grace)}
+.terms{display:flex;flex-wrap:wrap;gap:7px}
+.terms span{font:400 12.5px/1 var(--f-mono);border:1px solid rgba(216,201,163,.2);padding:6px 8px;color:var(--vellum)}
+.d-actions{display:grid;gap:10px;position:sticky;bottom:-26px;margin:0 -28px -26px;padding:16px 28px 24px;background:linear-gradient(180deg,rgba(8,12,11,0),#080C0B 26%)}
+.btn{font:700 13.5px/1 var(--f-display);letter-spacing:.16em;text-transform:uppercase;padding:14px 16px;border:1px solid var(--grace);color:#17110A;background:linear-gradient(180deg,#F7D98C,#DDAE4E);cursor:pointer;box-shadow:0 0 22px rgba(240,198,101,.18)}
+.btn.ghost{background:transparent;color:var(--vellum);border-color:rgba(216,201,163,.3);box-shadow:none}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+/* legend and hints */
+.legend{position:absolute;left:18px;top:18px;background:rgba(8,12,11,.84);border:1px solid rgba(240,198,101,.22);padding:12px 16px 12px 12px;display:grid;gap:8px;font:400 15px/1 var(--f-body);color:var(--vellum);z-index:3}
+.legend div{display:flex;align-items:center;gap:10px}
+.legend svg{width:22px;height:22px;flex:none}
+.keys{position:absolute;right:18px;bottom:14px;font:400 14px/1 var(--f-body);color:rgba(160,179,169,.9);z-index:3}
+.keys kbd{font:500 11px/1 var(--f-mono);border:1px solid rgba(160,179,169,.45);border-radius:3px;padding:3px 6px;margin:0 2px}
+.flowbar{position:absolute;left:50%;top:18px;transform:translateX(-50%);font:600 11px/1 var(--f-display);letter-spacing:.16em;text-transform:uppercase;color:var(--grace);background:rgba(8,12,11,.86);border:1px solid rgba(240,198,101,.3);padding:9px 14px;opacity:0;transition:opacity .4s var(--ease);z-index:3}
+.flow .flowbar{opacity:1}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+.still *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><b>The Chart</b><span>Veilwood</span></div>
+  <div class="toggle" role="group" aria-label="Map view">
+    <button aria-pressed="true" data-view="courses">Courses</button>
+    <button aria-pressed="false" data-view="flow">Systems flow</button>
+  </div>
+  <p class="tally"><b>6 of 25</b> lanterns lit · 3 demonstrated</p>
+  <a class="back" href="home.html">Back to the lantern</a>
+</header>
+<div class="stage" id="stage">
+  <canvas id="paper" aria-hidden="true"></canvas>
+  <svg id="base" viewBox="0 0 1060 844" preserveAspectRatio="xMidYMid meet" role="group" aria-label="Rootfall Glade, explored places"></svg>
+  <canvas id="fog" aria-hidden="true"></canvas>
+  <svg id="over" viewBox="0 0 1060 844" preserveAspectRatio="xMidYMid meet" aria-hidden="false"></svg>
+  <div class="legend" aria-label="Legend">
+    <div><svg viewBox="-11 -11 22 22"><circle r="9" fill="#18201C" stroke="#3E4A44"/></svg>Fog · not met yet</div>
+    <div><svg viewBox="-11 -11 22 22"><circle r="7.5" fill="#E2D2A7" stroke="#2B2117" stroke-width="1.3"/><circle r="1.8" fill="#2B2117"/></svg>Ink · seen</div>
+    <div><svg viewBox="-11 -11 22 22"><circle r="9" fill="#F1E2B6" stroke="#2B2117" stroke-width="1.4"/><path d="M0 -5.5 C2.8 -1.8 3.2 1 0 4.6 C-3.2 1 -2.8 -1.8 0 -5.5Z" fill="#E59A35"/></svg>Lantern · practised</div>
+    <div><svg viewBox="-11 -11 22 22"><circle r="9" fill="url(#lg-gild)" stroke="#5E4317" stroke-width="1.2"/><path d="M0 -5 L1.3 -1.3 L5 0 L1.3 1.3 L0 5 L-1.3 1.3 L-5 0 L-1.3 -1.3Z" fill="#3B2A10"/><defs><linearGradient id="lg-gild" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1BE"/><stop offset=".5" stop-color="#E7B455"/><stop offset="1" stop-color="#A06C25"/></linearGradient></defs></svg>Gilded · demonstrated</div>
+    <div><svg viewBox="-11 -11 22 22"><path d="M-9 4 Q0 -8 9 -2" fill="none" stroke="#F3CC6E" stroke-width="2.4" stroke-dasharray="2 4" stroke-linecap="round"/></svg>Gold trail · your current mission</div>
+  </div>
+  <p class="flowbar">Systems flow · Get → Organize → Store → Reason → Act → Verify</p>
+  <p class="keys"><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> move between places · <kbd>Tab</kbd> next place</p>
+</div>
+<aside class="drawer" id="drawer" aria-live="polite"></aside>
+<script>
+(() => {
+  if (location.search.includes('still')) document.documentElement.classList.add('still');
+  const VW = 1060, VH = 844, NS = 'http://www.w3.org/2000/svg';
+  const NODES = [
+    { id: 'run',   label: 'How programs run',    x: 112, y: 780, state: 'demo', flow: 'All six' },
+    { id: 'file',  label: 'Running a file',      x: 214, y: 726, state: 'demo', flow: 'Get' },
+    { id: 'term',  label: 'Terminal',            x: 82,  y: 668, state: 'prac', flow: 'Get' },
+    { id: 'git',   label: 'Git commits',         x: 104, y: 584, state: 'seen', flow: 'Store' },
+    { id: 'err',   label: 'Errors & tracebacks', x: 330, y: 772, state: 'seen', flow: 'Verify' },
+    { id: 'vals',  label: 'Values & variables',  x: 196, y: 646, state: 'demo', flow: 'Organize' },
+    { id: 'lists', label: 'Lists & dicts',       x: 268, y: 584, state: 'prac', flow: 'Organize' },
+    { id: 'cond',  label: 'Conditions',          x: 372, y: 640, state: 'prac', flow: 'Verify' },
+    { id: 'loops', label: 'Loops',               x: 452, y: 566, state: 'cur',  flow: 'Organize' },
+    { id: 'funcs', label: 'Functions & tests',   x: 398, y: 486, state: 'seen', flow: 'Verify', left: true },
+    { id: 'files', label: 'Files & JSON',        x: 506, y: 452, state: 'seen', flow: 'Store' },
+    { id: 'snap',  label: 'Comparing snapshots', x: 604, y: 522, state: 'edge', flow: 'Reason' },
+    { id: 'brief', label: 'Building the brief',  x: 566, y: 386, state: 'edge', flow: 'Act' }
+  ];
+  const byId = Object.fromEntries(NODES.map(n => [n.id, n]));
+  const LINKS = [['run','file'],['file','term'],['term','git'],['file','err'],['file','vals'],['vals','lists'],['lists','cond'],['cond','loops'],['loops','funcs'],['funcs','files'],['files','snap'],['files','brief']];
+  const EXITS = [['git', 34, 470], ['snap', 712, 640], ['brief', 540, 250], ['err', 560, 830]];
+  const FOG_REGIONS = [
+    { name: 'Glasswood', sub: 'CS201 · Uncharted', x: 190, y: 330 },
+    { name: 'Ironbark Ridge', sub: 'CS202 · Uncharted', x: 700, y: 300 },
+    { name: 'Whispering Grove', sub: 'AI301 · Uncharted', x: 880, y: 470 },
+    { name: 'The Riverwild', sub: 'CS102 · Uncharted', x: 860, y: 690 }
+  ];
+  const RIVER_D = 'M1062 150 C 990 188 940 236 912 296 S 868 402 826 446 S 762 522 744 584 S 694 690 664 742 S 618 812 604 846';
+  const STATE_TXT = { demo: 'Demonstrated', prac: 'Practised', cur: 'In progress', seen: 'Seen', edge: 'Not reached yet' };
+  const DATA = {
+    run: { plain: 'A program is a list of instructions the computer follows, top to bottom. Python reads your file and runs it line by line.', where: 'Mission 0 · The first brief. You traced how the Farza brief gets made, from web page to note.', ev: [['13 Oct', 'Traced the brief’s flow and explained it back', 'solo'], ['16 Oct', 'Explained it again on a new page', 'solo · demonstrated']], solo: 'Demonstrated', agents: 'Not yet', terms: ['program', 'runtime', 'process'], sys: 'All six stages, in one real brief: Get → Organize → Store → Reason → Act → Verify.' },
+    file: { plain: 'You run a Python file from the terminal with python3 file.py. Its output, or its error, appears right there.', where: 'Mission 1a · First light. You ran the starter, read a failing check, fixed one line and made your first commit.', ev: [['13 Oct', 'Starter: 1 of 2 checks, then 2 of 2', '1 hint'], ['16 Oct', 'Ran a brand-new file without help', 'solo · demonstrated']], solo: 'Demonstrated', agents: 'Not yet', terms: ['interpreter', 'output', 'exit code'], sys: 'Get · running the step that fetches a page.' },
+    term: { plain: 'The terminal is where you type commands instead of clicking. cd moves between folders; ls lists what’s inside.', where: 'Mission 1a · First light.', ev: [['13 Oct', 'Moved around, listed and ran files', '1 hint']], solo: 'Practised', agents: 'Not yet', terms: ['shell', 'path', 'folder'], sys: 'Get · where every run starts.' },
+    git: { plain: 'A commit is a saved snapshot of your code, with a short note saying what changed.', where: 'Mission 1a · First light. Your first commit, made with help.', ev: [['13 Oct', 'First commit', 'with help']], solo: 'Seen', agents: 'Not yet', terms: ['commit', 'diff', 'repository'], sys: 'Store · the history of your code.' },
+    err: { plain: 'When Python hits a problem it prints a traceback: what went wrong, and the line it came from. Read it from the bottom up.', where: 'Mission 1a · First light. Your first failing check.', ev: [['13 Oct', 'Read one traceback', '1 hint']], solo: 'Seen', agents: 'Not yet', terms: ['traceback', 'exception', 'line number'], sys: 'Verify · noticing when something broke.' },
+    vals: { plain: 'A variable is a name that points to a value, like company = "HeyClicky".', where: 'Mission 1 · Write down what we know. You recorded Farza, HeyClicky and their sources.', ev: [['14 Oct', 'Built three records, 4 of 4 checks', '1 hint'], ['16 Oct', 'Fresh task: a new founder record', 'solo · demonstrated']], solo: 'Demonstrated', agents: 'Not yet', terms: ['variable', 'string', 'type'], sys: 'Organize · giving each fact a name.' },
+    lists: { plain: 'A list keeps things in order. A dict stores values under names, like {"name": "Farza"}.', where: 'Mission 1 · Write down what we know.', ev: [['14 Oct', 'Stored 11 notes as a list of dicts, 5 of 5 checks', '2 hints'], ['18 Oct', 'Fresh task opens: prove it without hints', 'next']], solo: 'Practised', agents: 'Not yet', terms: ['list', 'dict', 'key'], sys: 'Organize · holding many notes at once.' },
+    cond: { plain: 'A condition lets a program choose: if something is true, do this; otherwise, do that.', where: 'Mission 2 · The missing source. Your has_source_ref() flags notes with no source.', ev: [['15 Oct', '3 of 4 checks', '1 hint'], ['15 Oct', '4 of 4 checks', 'solo'], ['18 Oct', 'Fresh task opens: a changed rule', 'next']], solo: 'Practised', agents: 'Not yet', terms: ['boolean', 'if / else', 'edge case'], sys: 'Verify · refusing a note with no source.' },
+    loops: { plain: 'A loop repeats the same steps for every item in a collection. Here: every note in the Farza brief.', where: 'Mission 3 · Sorting the evidence. partition_observations() splits notes into usable, incomplete and duplicate.', ev: [['16 Oct', '5 of 7 checks', '2 hints'], ['Open', 'A press release reposted by two sites still counts twice', 'next']], solo: 'In progress', agents: 'Not yet', terms: ['iteration', 'duplicate', 'origin'], sys: 'Organize · sorting every note before it reaches the brief.' },
+    funcs: { plain: 'A function is a named, reusable step. A test checks that it gives the right answer.', where: 'Mission 4 · Does the link hold? Opens after loops.', ev: [], solo: 'Seen', agents: 'Not yet', terms: ['function', 'argument', 'assert'], sys: 'Verify · checking each proposed connection.' },
+    files: { plain: 'JSON is a plain-text format for saving data, so a program can load it again later.', where: 'Mission 5 · Keep it safe.', ev: [], solo: 'Seen', agents: 'Not yet', terms: ['JSON', 'file', 'load / save'], sys: 'Store · keeping the brief between sessions.' },
+    snap: { plain: 'Compare two saved copies of a page and report what’s new.', where: 'Mission 6 · What changed? Spot new entries in the HeyClicky changelog.', ev: [], solo: 'Not reached', agents: 'Not yet', terms: [], sys: 'Reason · noticing a real update.' },
+    brief: { plain: 'Wire your own functions into the brief you read every week.', where: 'Mission 7 · Put the brief together. Your first agent-assisted build happens here.', ev: [], solo: 'Not reached', agents: 'Not yet', terms: [], sys: 'Act · the brief you decide from.' }
+  };
+  const ACTIONS = {
+    cur: ['Continue mission 3', 'Show the example again'],
+    prac: ['Practise again', 'Open the fresh task from 18 Oct'],
+    demo: ['Revisit this place', null],
+    seen: ['Preview the lesson', null],
+    edge: [null, null]
+  };
+
+  const stage = document.getElementById('stage'), paperC = document.getElementById('paper'), fogC = document.getElementById('fog');
+  const base = document.getElementById('base'), over = document.getElementById('over'), drawer = document.getElementById('drawer');
+  const rng32 = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); if (parent) parent.appendChild(e); return e; };
+  const lit = s => s === 'demo' || s === 'prac';
+  let SW, SH, DPR, sc, ox, oy, selected = 'loops', riverPts = [], linkPts = [], labelBoxes = [], titleBoxes = [];
+  const TITLE = { x: 116, y: 546 };
+
+  function layout() {
+    SW = stage.clientWidth; SH = stage.clientHeight; DPR = Math.min(devicePixelRatio || 1, 2);
+    sc = Math.min(SW / VW, SH / VH); ox = (SW - VW * sc) / 2; oy = (SH - VH * sc) / 2;
+    for (const c of [paperC, fogC]) { c.width = Math.round(SW * DPR); c.height = Math.round(SH * DPR); }
+  }
+  function curve(a, b, k) {
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+    const bend = (k % 2 ? 1 : -1) * len * 0.12, cx = mx - (dy / len) * bend, cy = my + (dx / len) * bend;
+    return { d: `M${a.x} ${a.y} Q${cx} ${cy} ${b.x} ${b.y}`, at: t => [(1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * cx + t * t * b.x, (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * cy + t * t * b.y] };
+  }
+  function measureLabels() {
+    const c = document.createElement('canvas').getContext('2d'); c.font = '400 13.5px Spectral';
+    labelBoxes = NODES.map(n => {
+      c.font = '600 15.5px "EB Garamond"'; let w = c.measureText(n.label).width;
+      if (n.state === 'cur') { c.font = 'italic 500 13.5px "EB Garamond"'; w = Math.max(w, c.measureText('Mission 3 · you are here').width); }
+      const x0 = n.left ? n.x - 18 - w : n.x + 18; return [x0 - 4, n.y - 14, x0 + w + 4, n.y + (n.state === 'cur' ? 22 : 8)];
+    });
+    c.font = '600 25px Cinzel'; const tw = c.measureText('Rootfall Glade').width * 1.17;
+    titleBoxes = [[TITLE.x - 6, TITLE.y - 50, TITLE.x + tw + 6, TITLE.y + 8]];
+  }
+
+  function drawPaper() {
+    const g = paperC.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    g.fillStyle = '#060908'; g.fillRect(0, 0, SW, SH);
+    g.save(); g.translate(ox, oy); g.scale(sc, sc);
+    const r = rng32(5);
+    g.fillStyle = '#D3C194'; g.fillRect(0, 0, VW, VH);
+    for (let i = 0; i < 18; i++) {
+      const x = r() * VW, y = r() * VH, rad = 110 + r() * 300, dark = r() < 0.62;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, dark ? `rgba(122,88,42,${0.05 + r() * 0.07})` : `rgba(255,247,222,${0.08 + r() * 0.1})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    const nc = document.createElement('canvas'); nc.width = nc.height = 200; const ng = nc.getContext('2d'); const id = ng.createImageData(200, 200);
+    for (let i = 0; i < id.data.length; i += 4) { const v = 128 + (r() - 0.5) * 110; id.data[i] = v; id.data[i + 1] = v * 0.94; id.data[i + 2] = v * 0.82; id.data[i + 3] = 30; }
+    ng.putImageData(id, 0, 0);
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = g.createPattern(nc, 'repeat'); g.fillRect(0, 0, VW, VH); g.globalCompositeOperation = 'source-over';
+    g.strokeStyle = 'rgba(43,33,23,.07)'; g.lineWidth = 1;
+    for (let x = 80; x < VW; x += 150) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, VH); g.stroke(); }
+    for (let y = 70; y < VH; y += 150) { g.beginPath(); g.moveTo(0, y); g.lineTo(VW, y); g.stroke(); }
+    // river
+    const river = new Path2D(RIVER_D); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = 'rgba(43,33,23,.82)'; g.lineWidth = 12; g.stroke(river);
+    g.strokeStyle = '#9DAEA3'; g.lineWidth = 8.5; g.stroke(river);
+    g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1.4; g.setLineDash([5, 11]); g.stroke(river); g.setLineDash([]);
+    // lake: the Still Well
+    g.save(); g.translate(905, 742); g.beginPath();
+    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.2) { const rr = 1 + Math.sin(a * 3) * 0.08 + Math.sin(a * 5 + 1) * 0.05; g.lineTo(Math.cos(a) * 78 * rr, Math.sin(a) * 42 * rr); }
+    g.closePath(); g.fillStyle = '#A6B6AB'; g.fill(); g.strokeStyle = 'rgba(43,33,23,.8)'; g.lineWidth = 1.6; g.stroke();
+    g.strokeStyle = 'rgba(43,33,23,.25)'; g.lineWidth = 1; for (let y = -26; y <= 26; y += 9) { g.beginPath(); g.moveTo(-50 + Math.abs(y), y); g.lineTo(50 - Math.abs(y), y); g.stroke(); }
+    g.restore();
+    // Ironbark ridges
+    g.strokeStyle = 'rgba(43,33,23,.75)'; g.lineWidth = 1.3;
+    const rr2 = rng32(31);
+    for (let i = 0; i < 46; i++) {
+      const x = 470 + rr2() * 300, y = 236 + rr2() * 170, w = 10 + rr2() * 12, h = 12 + rr2() * 14;
+      g.fillStyle = '#D9C9A0'; g.beginPath(); g.moveTo(x - w, y); g.lineTo(x, y - h); g.lineTo(x + w, y); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); for (let k = 1; k < 4; k++) { g.moveTo(x + (w * k) / 4.5, y - h + (h * k) / 4); g.lineTo(x + (w * k) / 4.5 + 3, y); } g.stroke();
+    }
+    // forest: dart-throwing Poisson sampling with exclusions around places, labels, trails and water
+    const tr = rng32(17), cell = 10, cols = Math.ceil(VW / cell), rows = Math.ceil(VH / cell), grid = new Int32Array(cols * rows).fill(-1), pts = [];
+    const blocked = (x, y) => {
+      for (const n of NODES) if (Math.hypot(x - n.x, y - n.y) < (n.state === 'edge' ? 24 : 32)) return true;
+      for (const b of labelBoxes.concat(titleBoxes)) if (x > b[0] && x < b[2] && y > b[1] && y < b[3] + 6) return true;
+      for (const p of riverPts) if (Math.abs(x - p[0]) < 16 && Math.abs(y - p[1]) < 16 && Math.hypot(x - p[0], y - p[1]) < 15) return true;
+      for (const p of linkPts) if (Math.abs(x - p[0]) < 10 && Math.abs(y - p[1]) < 10 && Math.hypot(x - p[0], y - p[1]) < 9) return true;
+      if (((x - 905) / 92) ** 2 + ((y - 742) / 54) ** 2 < 1) return true;
+      if (Math.hypot(x - 530, y - 118) < 128) return true;
+      if (x > 455 && x < 785 && y > 220 && y < 412) return true;
+      return false;
+    };
+    for (let i = 0; i < 26000 && pts.length < 5200; i++) {
+      const x = 20 + tr() * (VW - 40), y = 24 + tr() * (VH - 44), gx = Math.floor(x / cell), gy = Math.floor(y / cell);
+      let ok = true;
+      for (let yy = gy - 1; yy <= gy + 1 && ok; yy++) for (let xx = gx - 1; xx <= gx + 1 && ok; xx++) {
+        if (xx < 0 || yy < 0 || xx >= cols || yy >= rows) continue; const k = grid[yy * cols + xx];
+        if (k >= 0 && Math.hypot(pts[k][0] - x, pts[k][1] - y) < 10.5) ok = false;
+      }
+      if (!ok || blocked(x, y)) continue;
+      const clearing = Math.sin(x / 70) * Math.cos(y / 55) + Math.sin((x + y) / 90);
+      if (clearing > 1.15 && tr() < 0.8) continue;
+      grid[gy * cols + gx] = pts.length; pts.push([x, y]);
+    }
+    pts.sort((a, b) => a[1] - b[1]);
+    for (const [x, y] of pts) {
+      const s = 0.8 + tr() * 0.45, kind = tr() < 0.68 ? 0 : 1, a = 0.5 + tr() * 0.32;
+      g.fillStyle = `rgba(48,36,22,${a})`;
+      if (kind === 0) {
+        g.beginPath(); g.moveTo(x, y - 10 * s); g.lineTo(x + 4.2 * s, y); g.lineTo(x - 4.2 * s, y); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(214,197,154,.55)'; g.beginPath(); g.moveTo(x, y - 8 * s); g.lineTo(x - 2.6 * s, y - 0.8); g.lineTo(x - 0.6, y - 0.8); g.closePath(); g.fill();
+      } else {
+        g.beginPath(); g.arc(x, y - 4.6 * s, 3.7 * s, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(214,197,154,.5)'; g.beginPath(); g.arc(x - 1.2 * s, y - 5.6 * s, 1.5 * s, 0, Math.PI * 2); g.fill();
+      }
+      g.fillStyle = `rgba(48,36,22,${a})`; g.fillRect(x - 0.5, y - 0.5, 1, 2.6 * s);
+    }
+    // printed frame and burnt edges
+    g.strokeStyle = 'rgba(43,33,23,.7)'; g.lineWidth = 2; g.strokeRect(10, 10, VW - 20, VH - 20);
+    g.lineWidth = 0.8; g.strokeRect(16, 16, VW - 32, VH - 32);
+    const v = g.createRadialGradient(VW / 2, VH / 2, Math.min(VW, VH) * 0.34, VW / 2, VH / 2, Math.max(VW, VH) * 0.72);
+    v.addColorStop(0, 'rgba(60,38,16,0)'); v.addColorStop(1, 'rgba(60,38,16,.45)');
+    g.fillStyle = v; g.fillRect(0, 0, VW, VH);
+    g.restore();
+  }
+
+  function drawFog() {
+    const g = fogC.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, SW, SH);
+    g.save(); g.translate(ox, oy); g.scale(sc, sc);
+    g.fillStyle = 'rgba(13,19,17,.93)'; g.fillRect(-ox / sc - 2, -oy / sc - 2, SW / sc + 4, SH / sc + 4);
+    const r = rng32(77);
+    for (let i = 0; i < 640; i++) {
+      const x = r() * VW, y = r() * VH, rad = 24 + r() * 120, a = 0.02 + r() * 0.07;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad); gr.addColorStop(0, `rgba(96,112,104,${a})`); gr.addColorStop(1, 'rgba(96,112,104,0)');
+      g.fillStyle = gr; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    g.globalCompositeOperation = 'destination-out';
+    const hole = (x, y, R, str = 1) => {
+      for (let j = 0; j < 7; j++) {
+        const a = r() * Math.PI * 2, d = r() * R * 0.28, rr = R * (0.62 + r() * 0.38), cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d;
+        const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rr);
+        gr.addColorStop(0, `rgba(0,0,0,${str})`); gr.addColorStop(0.55, `rgba(0,0,0,${str * 0.85})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(cx - rr, cy - rr, rr * 2, rr * 2);
+      }
+    };
+    g.save(); g.translate(290, 690); g.scale(1.6, 1); hole(0, 0, 175, 0.75); g.restore();
+    for (const n of NODES) hole(n.x, n.y, { demo: 100, prac: 90, cur: 82, seen: 74, edge: 36 }[n.state], n.state === 'edge' ? 0.5 : 1);
+    NODES.forEach((n, i) => { if (n.state !== 'edge') { const b = labelBoxes[i]; for (let x = b[0]; x <= b[2] + 6; x += 16) hole(x, (b[1] + b[3]) / 2, 34, 0.95); } });
+    for (const b of titleBoxes) for (let x = b[0] - 24; x <= b[2] + 10; x += 20) hole(x, (b[1] + b[3]) / 2, 48, 0.95);
+    for (const [a, b] of LINKS) { const A = byId[a], B = byId[b]; if (A.state === 'edge' || B.state === 'edge') continue; for (let t = 0; t <= 1; t += 0.1) hole(A.x + (B.x - A.x) * t, A.y + (B.y - A.y) * t, 46, 0.9); }
+    g.globalCompositeOperation = 'source-over';
+    g.restore();
+  }
+
+  function buildSvg() {
+    base.innerHTML = ''; over.innerHTML = '';
+    const defs = el('defs', {}, base);
+    const gild = el('linearGradient', { id: 'gild', x1: '0', y1: '0', x2: '1', y2: '1' }, defs);
+    el('stop', { offset: '0', 'stop-color': '#FFF1BE' }, gild); el('stop', { offset: '.48', 'stop-color': '#E7B455' }, gild); el('stop', { offset: '1', 'stop-color': '#A06C25' }, gild);
+    const glowF = el('filter', { id: 'glow', x: '-1', y: '-1', width: '3', height: '3' }, defs); el('feGaussianBlur', { stdDeviation: '5' }, glowF);
+    // trails
+    const trails = el('g', {}, base);
+    LINKS.forEach(([a, b], k) => {
+      const A = byId[a], B = byId[b], c = curve(A, B, k);
+      if (A.state === 'edge' || B.state === 'edge') el('path', { d: c.d, fill: 'none', stroke: 'rgba(43,33,23,.45)', 'stroke-width': 2, 'stroke-dasharray': '0.1 7', 'stroke-linecap': 'round' }, trails);
+      else if (lit(A.state) && lit(B.state)) el('path', { d: c.d, fill: 'none', stroke: 'rgba(43,33,23,.8)', 'stroke-width': 1.8 }, trails);
+      else el('path', { d: c.d, fill: 'none', stroke: 'rgba(43,33,23,.75)', 'stroke-width': 2.2, 'stroke-dasharray': '0.1 6', 'stroke-linecap': 'round' }, trails);
+    });
+    EXITS.forEach(([a, x, y], k) => { const A = byId[a]; el('path', { d: curve(A, { x, y }, k + 1).d, fill: 'none', stroke: 'rgba(43,33,23,.55)', 'stroke-width': 2, 'stroke-dasharray': '0.1 7', 'stroke-linecap': 'round' }, trails); });
+    // region title on the explored part
+    el('text', { x: TITLE.x + 2, y: TITLE.y - 30, class: 'region-sub' }, base).textContent = 'CS101 · HOW SOFTWARE WORKS';
+    el('text', { x: TITLE.x, y: TITLE.y, class: 'region' }, base).textContent = 'Rootfall Glade';
+    // places
+    NODES.filter(n => n.state !== 'edge').forEach(n => {
+      const g = el('g', { class: `node s-${n.state}`, transform: `translate(${n.x} ${n.y})`, tabindex: 0, role: 'button', 'data-id': n.id, 'aria-label': `${n.label}, ${STATE_TXT[n.state]}` }, base);
+      if (n.state === 'demo') {
+        el('circle', { r: 22, fill: '#F0C665', opacity: 0.45, filter: 'url(#glow)' }, g);
+        el('circle', { r: 16.5, fill: 'none', stroke: '#A97B2E', 'stroke-width': 1 }, g);
+        el('circle', { class: 'core', r: 12, fill: 'url(#gild)', stroke: '#5E4317', 'stroke-width': 1.4 }, g);
+        el('path', { d: 'M0 -6.2 L1.6 -1.6 L6.2 0 L1.6 1.6 L0 6.2 L-1.6 1.6 L-6.2 0 L-1.6 -1.6Z', fill: '#3B2A10' }, g);
+      } else if (n.state === 'prac') {
+        el('circle', { r: 19, fill: '#F0C665', opacity: 0.38, filter: 'url(#glow)' }, g);
+        el('circle', { class: 'core', r: 11, fill: '#F1E2B6', stroke: '#2B2117', 'stroke-width': 1.6 }, g);
+        el('path', { d: 'M0 -6.4 C3.3 -2 3.8 1.2 0 5.4 C-3.8 1.2 -3.3 -2 0 -6.4Z', fill: '#E59A35' }, g);
+        el('path', { d: 'M0 -2.6 C1.4 -0.6 1.6 1 0 3 C-1.6 1 -1.4 -0.6 0 -2.6Z', fill: '#FFE7A6' }, g);
+      } else if (n.state === 'cur') {
+        el('circle', { class: 'core', r: 11, fill: '#EADBB1', stroke: '#2B2117', 'stroke-width': 1.6 }, g);
+        el('path', { d: 'M0 -4.6 C2.4 -1.4 2.8 0.9 0 3.9 C-2.8 0.9 -2.4 -1.4 0 -4.6Z', fill: '#E59A35' }, g);
+      } else {
+        el('circle', { class: 'core', r: 8.5, fill: '#E2D2A7', stroke: '#2B2117', 'stroke-width': 1.3 }, g);
+        el('circle', { r: 2, fill: '#2B2117' }, g);
+      }
+      el('circle', { class: 'ring-focus', r: n.state === 'seen' ? 14 : 18 }, g);
+      const tx = n.left ? -18 : 18;
+      el('text', { x: tx, y: 4.5, class: `lbl ${n.state}`, 'text-anchor': n.left ? 'end' : 'start' }, g).textContent = n.label;
+      if (n.state === 'cur') el('text', { x: tx, y: 20, class: 'sub', 'text-anchor': n.left ? 'end' : 'start' }, g).textContent = 'Mission 3 · you are here';
+      el('text', { x: tx, y: n.state === 'cur' ? 34 : 19, class: 'flowtag', 'text-anchor': n.left ? 'end' : 'start' }, g).textContent = n.flow;
+    });
+    // ---- above the fog ----
+    const odefs = el('defs', {}, over);
+    const og = el('radialGradient', { id: 'treeglow' }, odefs);
+    el('stop', { offset: '0', 'stop-color': '#FFD889', 'stop-opacity': '.55' }, og); el('stop', { offset: '.45', 'stop-color': '#F0C665', 'stop-opacity': '.16' }, og); el('stop', { offset: '1', 'stop-color': '#F0C665', 'stop-opacity': '0' }, og);
+    const oglow = el('filter', { id: 'oglow', x: '-1', y: '-1', width: '3', height: '3' }, odefs); el('feGaussianBlur', { stdDeviation: '3' }, oglow);
+    // current mission trail and marker
+    const c = curve(byId.cond, byId.loops, LINKS.findIndex(l => l[0] === 'cond' && l[1] === 'loops'));
+    el('path', { d: c.d, fill: 'none', stroke: '#F0C665', 'stroke-width': 7, opacity: 0.35, filter: 'url(#oglow)' }, over);
+    el('path', { d: c.d, class: 'guide' }, over);
+    const L = byId.loops;
+    el('circle', { cx: L.x, cy: L.y, r: 16, class: 'pulse' }, over);
+    // the Great Tree, always visible through the fog
+    el('circle', { cx: 530, cy: 112, r: 150, fill: 'url(#treeglow)' }, over);
+    const t = el('g', { transform: 'translate(530 118)', fill: 'none', stroke: '#F3CF7A', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, over);
+    const tg = el('g', { filter: 'url(#oglow)', opacity: 0.8 }, t), tc = el('g', {}, t);
+    const treePaths = [
+      ['M0 70 C -4 44 4 24 0 6', 2.6], ['M-3 70 C -10 50 -2 30 -6 10', 1.6], ['M3 70 C 10 50 2 30 6 10', 1.6],
+      ['M0 70 C -16 76 -34 78 -52 86', 1.4], ['M0 70 C 16 76 34 78 52 86', 1.4], ['M0 70 C -6 80 -12 88 -22 98', 1.2], ['M0 70 C 6 80 12 88 22 98', 1.2],
+      ['M0 14 C -20 -2 -44 -10 -70 -12', 1.8], ['M0 14 C 20 -2 44 -10 70 -12', 1.8], ['M-2 4 C -12 -18 -26 -36 -46 -50', 1.5], ['M2 4 C 12 -18 26 -36 46 -50', 1.5],
+      ['M0 2 C 0 -22 -2 -44 0 -64', 1.4], ['M-70 -12 C -82 -12 -92 -6 -100 2', 1], ['M70 -12 C 82 -12 92 -6 100 2', 1], ['M-46 -50 C -60 -56 -72 -54 -84 -46', 1], ['M46 -50 C 60 -56 72 -54 84 -46', 1],
+      ['M-34 -8 C -38 -26 -36 -40 -30 -56', 0.9], ['M34 -8 C 38 -26 36 -40 30 -56', 0.9], ['M-20 -26 C -18 -46 -10 -60 -2 -70', 0.9], ['M20 -26 C 18 -46 10 -60 2 -70', 0.9]
+    ];
+    for (const [d, w] of treePaths) { el('path', { d, 'stroke-width': w * 2.2 }, tg); el('path', { d, 'stroke-width': w }, tc); }
+    el('ellipse', { cx: 0, cy: -26, rx: 108, ry: 56, 'stroke-width': 0.8, opacity: 0.55, 'stroke-dasharray': '1 5' }, tc);
+    const lr = rng32(44), leaf = el('g', { fill: '#FFE19A', stroke: 'none' }, t);
+    for (let i = 0; i < 70; i++) { const a = -Math.PI * (0.05 + lr() * 0.9), d = 40 + lr() * 66; el('circle', { cx: (Math.cos(a) * d * 1.05).toFixed(1), cy: (Math.sin(a) * d * 0.72 - 6).toFixed(1), r: (0.6 + lr() * 1.5).toFixed(2), opacity: (0.35 + lr() * 0.6).toFixed(2) }, leaf); }
+    const tl = el('text', { x: 530, y: 238, 'text-anchor': 'middle', class: 'fogregion' }, over); tl.textContent = 'The Great Tree';
+    el('text', { x: 530, y: 256, 'text-anchor': 'middle', class: 'fogsub' }, over).textContent = 'AI401 · CAPSTONE · WHERE THIS ROAD ENDS';
+    for (const R of FOG_REGIONS) {
+      el('text', { x: R.x, y: R.y, 'text-anchor': 'middle', class: 'fogregion' }, over).textContent = R.name;
+      el('text', { x: R.x, y: R.y + 18, 'text-anchor': 'middle', class: 'fogsub' }, over).textContent = R.sub.toUpperCase();
+    }
+    // frontier places: at the fog's edge, outlined only
+    NODES.filter(n => n.state === 'edge').forEach(n => {
+      const g = el('g', { class: 'node edge hit', transform: `translate(${n.x} ${n.y})`, tabindex: 0, role: 'button', 'data-id': n.id, 'aria-label': `${n.label}, not reached yet` }, over);
+      el('circle', { r: 9, fill: 'rgba(13,19,17,.6)', stroke: 'rgba(216,201,163,.75)', 'stroke-width': 1.2, 'stroke-dasharray': '2 3' }, g);
+      el('text', { y: 4, 'text-anchor': 'middle', class: 'q' }, g).textContent = '?';
+      el('circle', { class: 'ring-focus', r: 15 }, g);
+      el('text', { x: 16, y: 4.5, class: 'edge-lbl' }, g).textContent = n.label;
+    });
+    // compass
+    const cp = el('g', { transform: 'translate(1000 778)', fill: 'none', stroke: '#E9C470', 'stroke-width': 1 }, over);
+    el('circle', { r: 26, opacity: 0.6 }, cp); el('circle', { r: 21, opacity: 0.35, 'stroke-dasharray': '1 3' }, cp);
+    el('path', { d: 'M0 -30 L5 -5 L30 0 L5 5 L0 30 L-5 5 L-30 0 L-5 -5Z', fill: 'rgba(233,196,112,.18)' }, cp);
+    el('path', { d: 'M0 -30 L5 -5 L0 0 Z', fill: '#E9C470' }, cp);
+    const nt = el('text', { x: 0, y: -36, 'text-anchor': 'middle', fill: '#E9C470', stroke: 'none', style: 'font:600 12px Cinzel' }, cp); nt.textContent = 'N';
+    // interactions
+    for (const g of document.querySelectorAll('.node')) {
+      g.addEventListener('click', () => select(g.dataset.id));
+      g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(g.dataset.id); } });
+      g.addEventListener('focus', () => select(g.dataset.id, true));
+    }
+  }
+
+  function select(id, fromFocus) {
+    selected = id;
+    document.querySelectorAll('.node').forEach(n => n.classList.toggle('sel', n.dataset.id === id));
+    const n = byId[id], d = DATA[id], [primary, secondary] = ACTIONS[n.state];
+    const icon = { demo: '<svg viewBox="-6 -6 12 12"><path d="M0 -5 L1.3 -1.3 L5 0 L1.3 1.3 L0 5 L-1.3 1.3 L-5 0 L-1.3 -1.3Z" fill="currentColor"/></svg>', prac: '<svg viewBox="-6 -6 12 12"><path d="M0 -5.5 C2.8 -1.8 3.2 1 0 4.6 C-3.2 1 -2.8 -1.8 0 -5.5Z" fill="currentColor"/></svg>', cur: '<svg viewBox="-6 -6 12 12"><path d="M0 -4 C2.2 -1.2 2.5 .8 0 3.4 C-2.5 .8 -2.2 -1.2 0 -4Z" fill="currentColor"/></svg>', seen: '<svg viewBox="-6 -6 12 12"><circle r="4" fill="none" stroke="currentColor"/></svg>', edge: '<svg viewBox="-6 -6 12 12"><circle r="4" fill="none" stroke="currentColor" stroke-dasharray="1.5 1.5"/></svg>' }[n.state];
+    const ev = d.ev.length ? d.ev.map(([t, what, help]) => `<li class="${help === 'next' ? 'next' : ''}"><time>${t}</time><span>${what}${help !== 'next' ? `<span class="help">${help}</span>` : ''}</span></li>`).join('') : '<li><span class="none">Nothing yet. Evidence appears here as you work.</span></li>';
+    drawer.innerHTML = `
+      <p class="d-eyebrow">Rootfall Glade · CS101</p>
+      <h2 class="d-title">${n.label}</h2>
+      <span class="state ${n.state}">${icon}${STATE_TXT[n.state]}</span>
+      <p class="plain">${d.plain}</p>
+      <section class="d-sec"><h3>Where you meet it</h3><p>${d.where}</p></section>
+      <section class="d-sec"><h3>Evidence</h3><ol class="evidence">${ev}</ol></section>
+      <section class="d-sec"><div class="tracks"><div class="track"><h4>Solo</h4><p class="${lit(n.state) ? 'lit' : ''}">${d.solo}</p></div><div class="track"><h4>With agents</h4><p>${d.agents}</p></div></div></section>
+      ${d.terms.length ? `<section class="d-sec"><h3>Words you picked up here</h3><div class="terms">${d.terms.map(t => `<span>${t}</span>`).join('')}</div></section>` : ''}
+      <section class="d-sec"><h3>In your system</h3><p>${d.sys}</p></section>
+      <div class="d-actions">${primary ? `<button class="btn">${primary}</button>` : '<button class="btn" disabled>Opens after earlier missions</button>'}${secondary ? `<button class="btn ghost">${secondary}</button>` : ''}</div>`;
+    if (!fromFocus) { const g = document.querySelector(`.node[data-id="${id}"]`); if (g && document.activeElement !== g) g.focus({ preventScroll: true }); }
+  }
+
+  document.addEventListener('keydown', e => {
+    const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }; const v = dirs[e.key]; if (!v) return;
+    e.preventDefault(); const c = byId[selected]; let best = null, bs = Infinity;
+    for (const n of NODES) { if (n.id === c.id) continue; const dx = n.x - c.x, dy = n.y - c.y, along = dx * v[0] + dy * v[1]; if (along <= 0) continue; const off = Math.abs(dx * v[1] - dy * v[0]); const score = along + off * 2.2; if (score < bs) { bs = score; best = n; } }
+    if (best) select(best.id);
+  });
+  document.querySelectorAll('.toggle button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.toggle button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+    document.body.classList.toggle('flow', b.dataset.view === 'flow');
+  }));
+
+  function init() {
+    layout(); measureLabels();
+    const tmp = el('path', { d: RIVER_D }, base); const len = tmp.getTotalLength(); riverPts = [];
+    for (let d = 0; d <= len; d += 5) { const p = tmp.getPointAtLength(d); riverPts.push([p.x, p.y]); } tmp.remove();
+    linkPts = []; LINKS.forEach(([a, b], k) => { const c = curve(byId[a], byId[b], k); for (let t = 0; t <= 1; t += 0.04) linkPts.push(c.at(t)); });
+    EXITS.forEach(([a, x, y], k) => { const c = curve(byId[a], { x, y }, k + 1); for (let t = 0; t <= 1; t += 0.04) linkPts.push(c.at(t)); });
+    drawPaper(); buildSvg(); drawFog(); select(selected, true);
+  }
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { layout(); drawPaper(); drawFog(); }, 150); });
+  (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(init);
+})();
+</script>
+</body>
+</html>

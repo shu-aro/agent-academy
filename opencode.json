@@ -1,0 +1,30 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/big-pickle",
+  "permission": {
+    "edit": "allow",
+    "webfetch": "deny",
+    "external_directory": "deny",
+    "bash": {
+      "*": "allow",
+      "git push*": "deny",
+      "git remote*": "deny",
+      "git merge*": "deny",
+      "git rebase*": "deny",
+      "git reset --hard*": "deny",
+      "git checkout main*": "deny",
+      "git switch main*": "deny",
+      "git worktree*": "deny",
+      "git branch -D*": "deny",
+      "gh *": "deny",
+      "npm publish*": "deny",
+      "pnpm publish*": "deny",
+      "curl *": "deny",
+      "wget *": "deny",
+      "sudo *": "deny",
+      "rm -rf /*": "deny",
+      "rm -rf ~*": "deny",
+      "rm -rf ..*": "deny"
+    }
+  }
+}
