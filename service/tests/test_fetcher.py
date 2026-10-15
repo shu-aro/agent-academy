@@ -193,3 +193,9 @@ def test_timeout_passthrough() -> None:
     with pytest.raises(FetchError) as err:
         fetch("https://farza.com/", allow_hosts=ALLOWED, transport=transport, resolver=resolver_for({}))
     assert err.value.reason == "timeout"
+
+
+def test_is_public_ip_rejects_shared_and_special_ranges() -> None:
+    """Carrier-grade NAT (100.64.0.0/10) and other non-global ranges are never treated as public."""
+    for ip in ("100.64.0.1", "100.127.255.254", "192.0.2.1", "198.18.0.1", "2001:db8::1", "64:ff9b::7f00:1"):
+        assert not is_public_ip(ip), ip

@@ -84,7 +84,11 @@ def default_transport(url: str, timeout: float) -> RawResponse:
         conn.request("GET", target, headers={"User-Agent": USER_AGENT})
         response = conn.getresponse()
     except TimeoutError as exc:
+        conn.close()
         raise FetchError("timeout", url) from exc
+    except BaseException:
+        conn.close()
+        raise
     headers = {key.lower(): value for key, value in response.getheaders()}
 
     def stream() -> Iterator[bytes]:
@@ -96,6 +100,8 @@ def default_transport(url: str, timeout: float) -> RawResponse:
                 yield data
         except TimeoutError as exc:
             raise FetchError("timeout", url) from exc
+        finally:
+            conn.close()  # runs when the body is read, on error, or when fetch stops early at the size cap
 
     return RawResponse(status=response.status, headers=headers, chunks=stream())
 
@@ -113,6 +119,7 @@ def is_public_ip(ip: str) -> bool:
         or addr.is_reserved
         or addr.is_unspecified
         or getattr(addr, "is_site_local", False)
+        or not addr.is_global  # also covers shared space 100.64.0.0/10, documentation and benchmark ranges
     )
     return not special
 
