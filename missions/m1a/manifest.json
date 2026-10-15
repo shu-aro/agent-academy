@@ -1,0 +1,40 @@
+{
+  "id": "m1a",
+  "number": "1a",
+  "course": "CS101",
+  "title": "First light",
+  "version": 1,
+  "concepts": ["running-a-file", "terminal", "errors-tracebacks", "git-commits"],
+  "requires": ["m0"],
+  "writes_code": true,
+  "learner_repo": "~/company-research-lab",
+  "targets": ["first_light.py"],
+  "supplied": ["README.md"],
+  "starter": "starter/",
+  "checks": [
+    {"id": "runs", "kind": "pytest", "test": "checks/test_first_light.py::test_runs_without_error",
+     "on_fail": "The file didn't run. Run python3 first_light.py yourself and read the last line of the error."},
+    {"id": "company", "kind": "pytest", "test": "checks/test_first_light.py::test_company_is_heyclicky",
+     "on_fail": "The check expected the company from your brief, and got something else. Look at what's between the quotes."},
+    {"id": "committed", "kind": "git_head_contains", "path": "first_light.py", "contains": "\"HeyClicky\"",
+     "on_fail": "Your fix isn't in a commit yet. Run: git add first_light.py, then git commit -m \"First light\"."}
+  ],
+  "hints": {
+    "company": [
+      "Which company was Mission 0's brief about? It's the one Farza founded.",
+      "The value goes between the quotes on the line that starts with COMPANY.",
+      "Change the line to: COMPANY = \"HeyClicky\""
+    ],
+    "committed": [
+      "Two commands: one adds the file to the commit, one makes the commit.",
+      "git add first_light.py, then git commit -m \"First light\""
+    ]
+  },
+  "terms": ["terminal", "command", "run", "variable", "string", "print", "traceback", "commit"],
+  "evidence": [
+    {"concept": "running-a-file", "kind": "check", "from": "runs"},
+    {"concept": "terminal", "kind": "check", "from": "runs"},
+    {"concept": "errors-tracebacks", "kind": "debugging", "from": "step-5"},
+    {"concept": "git-commits", "kind": "check", "from": "committed"}
+  ]
+}

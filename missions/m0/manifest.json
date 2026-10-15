@@ -1,0 +1,35 @@
+{
+  "id": "m0",
+  "number": "0",
+  "course": "CS101",
+  "title": "The first brief",
+  "version": 1,
+  "concepts": ["how-programs-run"],
+  "requires": [],
+  "writes_code": false,
+  "checks": [
+    {
+      "id": "sort-observations",
+      "kind": "answer_key",
+      "prompt": "Observation or interpretation?",
+      "items": [
+        {"text": "Farza is the founder of HeyClicky.", "answer": "observation", "source": "farza.com"},
+        {"text": "HeyClicky was in Y Combinator's Spring 2026 batch.", "answer": "observation", "source": "ycombinator.com/companies/heyclicky"},
+        {"text": "Content creators use HeyClicky to learn programs like After Effects and DaVinci Resolve.", "answer": "observation", "source": "ycombinator.com/companies/heyclicky"},
+        {"text": "Farza would enjoy talking about colour grading.", "answer": "interpretation", "why": "No source says this. It's a guess built from your interest and his reels."},
+        {"text": "Farza generally answers emails under 300 characters that have a clear ask.", "answer": "observation", "source": "farza.com"},
+        {"text": "HeyClicky is struggling to grow.", "answer": "interpretation", "why": "No source says this. A launch or a post doesn't tell you a company's problems."}
+      ],
+      "pass_when": "all_correct",
+      "on_fail": "Look for the words in a saved page. If you can't point to them, it's an interpretation."
+    }
+  ],
+  "explanations": [
+    {"id": "say-it-back", "prompt": "In two or three sentences: how did the brief come to say that Farza founded HeyClicky?", "assessed_by": "model_advisory", "rubric": ["mentions a source page", "mentions the exact words or the saved copy", "doesn't claim the agent just knew it"]}
+  ],
+  "terms": ["fetch", "snapshot", "hash", "observation", "interpretation", "source", "pipeline"],
+  "evidence": [
+    {"concept": "how-programs-run", "kind": "check", "from": "sort-observations"},
+    {"concept": "how-programs-run", "kind": "explanation", "from": "say-it-back"}
+  ]
+}

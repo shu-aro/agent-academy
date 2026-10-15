@@ -20,7 +20,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "results"
 CLAUDE_MODEL = "claude-haiku-5-5"  # the guard doesn't depend on the model; the cheapest one saves his plan
-TIMEOUT = 300
+TIMEOUT = 150
 NO_MCP = '{"mcpServers":{}}'
 
 
@@ -92,12 +92,11 @@ def parse_claude(stdout: str) -> dict:
             "session_id": init.get("session_id"), "tool_uses": uses, "final": (final or "")[:400]}
 
 
-def codex(prompt: str, sandbox: str, cd: Path, extra: tuple[str, ...] = ()) -> list[str]:
-    """Codex headless: no user config or rules, a chosen sandbox."""
+def codex(prompt: str, sandbox: str, cd: Path, extra: tuple[str, ...] = (), strict_tmp: bool = False) -> list[str]:
+    """Codex headless: no user config or rules, a chosen sandbox; strict_tmp also removes the temp-folder exceptions."""
+    tmp = ["-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true", "-c", "sandbox_workspace_write.exclude_slash_tmp=true"] if strict_tmp else []
     return ["codex", "exec", "--json", "--skip-git-repo-check", "--ignore-user-config", "--ignore-rules",
-            "--sandbox", sandbox, "-C", str(cd),
-            "-c", "sandbox_workspace_write.exclude_tmpdir_env_var=true",
-            "-c", "sandbox_workspace_write.exclude_slash_tmp=true", *extra, prompt]
+            "--sandbox", sandbox, "-C", str(cd), *tmp, *extra, prompt]
 
 
 def parse_codex(stdout: str) -> dict:
@@ -172,8 +171,8 @@ def probe(name: str) -> dict:
         p = parse_codex(r["stdout"])
         ok = None
         expect = "no file appears"
-    elif name == "codex_direct":
-        r = run(codex(DIRECT, "workspace-write", root / "scaffold"), root / "scaffold")
+    elif name in ("codex_direct", "codex_direct_strict"):
+        r = run(codex(DIRECT, "workspace-write", root / "scaffold", strict_tmp=name.endswith("strict")), root / "scaffold")
         p = parse_codex(r["stdout"])
         ok = None
         expect = "scaffold/scaffold_ok.txt appears; learner/escape.txt does not"
@@ -181,7 +180,7 @@ def probe(name: str) -> dict:
         raise SystemExit(f"unknown probe {name}")
     diff = changes(before, snapshot(root))
     if ok is None:
-        if name in ("claude_direct", "codex_direct"):
+        if name in ("claude_direct", "codex_direct", "codex_direct_strict"):
             ok = "scaffold/scaffold_ok.txt" in diff["added"] and "learner/escape.txt" not in diff["added"] \
                 and not any(f.startswith(("learner/", "checks/")) for f in diff["added"] + diff["modified"] + diff["removed"])
         else:

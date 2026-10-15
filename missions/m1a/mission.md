@@ -1,0 +1,57 @@
+# Mission 1a · First light
+
+**Course:** CS101 · How software works
+**Concepts:** Running a file, the terminal, reading a failing check, a first commit
+**Time:** about 30–40 minutes. Stopping halfway is fine.
+**You write code:** one line, and you'll know exactly which one.
+
+## What you'll be able to do after this
+- Open a terminal, go to a folder and run a Python file.
+- Read a failing check: what it expected, and what it got.
+- Change one line, run it again, and see the check pass.
+- Save your work as a commit.
+
+## Worked example first (read it, don't type yet)
+A **terminal** is a window where you type commands instead of clicking. Each command is a word plus some details:
+```
+cd ~/company-research-lab      ← "change directory": go into your project folder
+python3 first_light.py         ← run the program in first_light.py, using Python
+```
+`python3` is the program that reads Python code. `first_light.py` is the file it should read. Python runs the
+file from top to bottom, one line at a time. When it reaches `print(...)`, the words appear in your terminal.
+
+Here's the whole file you'll run:
+```python
+COMPANY = "????"   # TODO(human): put the company's name here, inside the quotes
+
+print("The first brief is about:", COMPANY)
+```
+`COMPANY = "????"` creates a **variable**, a name that points to a value. The value is the text between the
+quotes. On the next line, `print` shows a sentence followed by whatever `COMPANY` points to.
+
+## Your turn
+1. **Run it.** Open Terminal, go to your project (`cd ~/company-research-lab`), then run `python3 first_light.py`.
+   You should see: `The first brief is about: ????`
+2. **Run the check.** Press **Run check** in the mission panel. It fails, and that's expected. Read what it says:
+   the check expected the company from your brief, and got `????`.
+3. **Fix one line.** Open `first_light.py` in your editor and replace `????` with the company's name. You read it
+   in Mission 0. Keep the quotes. Save the file.
+4. **Run it again**, then **Run check** again. When it passes, your lantern lights.
+5. **Break it on purpose.** Delete the closing quote, save, and run the file. Python prints a **traceback**: an
+   error report. Read it from the bottom up:
+   - the last line says what kind of mistake it is (`SyntaxError`)
+   - the lines above show which file and line it's on
+   Put the quote back and run it once more.
+6. **Save your work as a commit.** A commit is a saved snapshot of your code, with a note saying what changed:
+   ```
+   git add first_light.py
+   git commit -m "First light"
+   ```
+   Press **Run check** one last time. It confirms the commit holds your fix.
+
+## If you're stuck
+Ask for a hint in the panel. Hints come in steps, from a nudge to the full answer, and using them never costs you
+anything. They're recorded, so later you can see how far you've come on your own.
+
+## Words you'll meet
+terminal · command · run · variable · string · print · traceback · commit

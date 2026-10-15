@@ -21,8 +21,10 @@ visible text is identical.
    - Skip everything inside `script`, `style`, `noscript`, `svg`, `template` and `head`.
    - Block-level tags start a new line: `p, div, li, ul, ol, h1–h6, br, section, article, header, footer,
      main, nav, aside, tr, td, th, table, blockquote, pre, time`.
-   - Decode HTML entities. Collapse runs of whitespace inside a line to one space, strip each line, drop
-     empty lines, and join with `\n`.
+   - Decode HTML entities. Join neighbouring inline text exactly as a browser shows it. Never add a space between
+     two text pieces: `v<!-- -->1.0.53` gives `v1.0.53`, and `<b>Hello</b><i>World</i>` gives `HelloWorld`.
+     Whitespace that's really in the source still counts, so `<p>Hello <b>World</b></p>` gives `Hello World`.
+   - Collapse runs of whitespace inside a line to one space, strip each line, drop empty lines, and join with `\n`.
 2. `normalize_for_hash(text: str) -> str`: Unicode NFKC, `\r\n` and `\r` become `\n`. Collapse spaces and
    tabs inside each line to one space, strip each line, drop empty lines, join with `\n`.
 3. `text_hash(text: str) -> str`: the SHA-256 hex digest of `normalize_for_hash(text)` encoded as UTF-8.
@@ -44,7 +46,10 @@ visible text is identical.
 3. `test_yc_facts`: the YC page (file `a`) normalised contains:
    - `"spring 2026"`
    - `"learn complex programs after effects and davinci resolve"`
-4. `test_changelog_has_latest_entry`: the changelog normalised contains `"v 1.0.53"` and `"oct 2, 2026"`.
+4. `test_changelog_has_latest_entry`: the changelog normalised contains `"v1.0.53"` and `"oct 2, 2026"`.
+4b. `test_inline_joining`: `extract_text("<p>v<!-- -->1.0.53</p>") == "v1.0.53"`,
+    `extract_text("<p><b>Hello</b><i>World</i></p>") == "HelloWorld"` and
+    `extract_text("<p>Hello <b>World</b></p>") == "Hello World"`.
 5. `test_hash_ignores_markup_churn`: the raw bytes of `yc_heyclicky_a.html` and `yc_heyclicky_b.html` differ,
    but `text_hash(extract_text(a)) == text_hash(extract_text(b))`.
 6. `test_hash_sensitivity`:
