@@ -78,6 +78,8 @@ def ingest(
     """Store one fetched page as raw and text snapshots, then record a source_snapshot row.
 
     Return the new row's id. Paths stored in the row are relative to the store root.
+    It never commits: the caller owns the transaction, so a larger operation (like seeding a
+    brief) can succeed or fail as a whole.
     """
     html = result.body.decode("utf-8", errors="replace")
     text = extract_text(html)
@@ -99,7 +101,6 @@ def ingest(
             str(text_path.relative_to(store.root)),
         ),
     )
-    conn.commit()
     snapshot_id = cursor.lastrowid
     assert snapshot_id is not None
     return snapshot_id

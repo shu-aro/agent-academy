@@ -195,3 +195,19 @@ def test_next_due(conn: sqlite3.Connection, tmp_path: Path) -> None:
     ).fetchone()
     assert watcher["last_success_at"] == NOW
     assert watcher["next_due_at"].startswith("2026-10-23")
+
+
+def test_ingest_leaves_the_transaction_to_the_caller(tmp_path) -> None:
+    """ingest never commits, so a caller can roll back a whole operation."""
+    from academy.db import apply_schema, connect
+    from academy.research.fetcher import FetchResult
+    from academy.research.store import SnapshotStore, ingest
+
+    conn = connect(":memory:")
+    apply_schema(conn)
+    html = (FIXTURES / "farza_home.html").read_bytes()
+    result = FetchResult(url="https://farza.com/", final_url="https://farza.com/", status=200,
+                         content_type="text/html", body=html, fetched_at="2026-10-16T00:00:00Z", redirects=())
+    ingest(conn, SnapshotStore(tmp_path / "store"), result)
+    conn.rollback()
+    assert conn.execute("SELECT COUNT(*) FROM source_snapshot").fetchone()[0] == 0
