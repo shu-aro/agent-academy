@@ -17,6 +17,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 MISSIONS = Path(__file__).resolve().parents[2] / "missions"
 TOKEN = "test-token"
 NOW = "2026-10-16T00:00:00Z"
+BASE_URL = "http://127.0.0.1:8765"
 
 
 def auth() -> dict[str, str]:
@@ -40,7 +41,7 @@ def client(tmp_path: Path, ids: dict[str, int]) -> Iterator[TestClient]:
     app = create_app(
         db_path=tmp_path / "academy.sqlite", data_dir=tmp_path, missions_dir=MISSIONS, token=TOKEN
     )
-    with TestClient(app) as test_client:
+    with TestClient(app, base_url=BASE_URL) as test_client:
         yield test_client
 
 
@@ -174,3 +175,119 @@ def test_serve_refuses_public_host(tmp_path: Path) -> None:
     with pytest.raises(ValueError):
         serve(host="0.0.0.0", port=8765, data_dir=tmp_path)
     assert not (tmp_path / "session-token").exists()
+
+
+def test_foreign_host_is_refused(client: TestClient) -> None:
+    """A request naming another host is refused even with the token, which stops DNS rebinding."""
+    for path in ("/api/health", "/api/brief/HeyClicky"):
+        response = client.get(path, headers={**auth(), "Host": "evil.example:8765"})
+        assert response.status_code == 403
+        assert response.json() == {"error": "unexpected host"}
+    assert client.get("/api/health", headers={"Host": "localhost:8765"}).status_code == 200
+
+
+def test_empty_token_is_refused(tmp_path: Path) -> None:
+    """An app built with an empty token would accept tokenless requests, so it can't be built."""
+    with pytest.raises(ValueError):
+        create_app(db_path=tmp_path / "a.sqlite", data_dir=tmp_path, missions_dir=MISSIONS, token="")
+
+
+def test_brief_holds_only_its_company(client: TestClient, tmp_path: Path, ids: dict[str, int]) -> None:
+    """Another company's proposal never appears in this company's brief, and the reverse."""
+    conn = connect(tmp_path / "academy.sqlite")
+    company_id = conn.execute("INSERT INTO company(name) VALUES ('OtherCo')").lastrowid
+    observation_id = conn.execute(
+        "INSERT INTO observation(snapshot_id, subject_type, subject_id, statement, date_basis, "
+        "provenance, created_by, created_at) VALUES (NULL, 'company', ?, 'other', 'unknown', "
+        "'user_provided', 'user', ?)",
+        (company_id, NOW),
+    ).lastrowid
+    proposal_id = conn.execute(
+        "INSERT INTO connection_proposal(statement, interpretation, proposed_by, created_at) "
+        "VALUES ('other proposal', 'x', 'user', ?)",
+        (NOW,),
+    ).lastrowid
+    conn.execute("INSERT INTO connection_evidence VALUES (?, ?, 'supports')", (proposal_id, observation_id))
+    conn.commit()
+    conn.close()
+    ours = client.get("/api/brief/HeyClicky", headers=auth()).json()
+    theirs = client.get("/api/brief/OtherCo", headers=auth()).json()
+    assert [p["id"] for p in ours["proposals"]] == [ids["proposal"]]
+    assert [p["id"] for p in theirs["proposals"]] == [proposal_id]
+    assert [o["id"] for o in theirs["observations"]] == [observation_id]
+
+
+def test_chain_reports_broken_snapshots(client: TestClient, tmp_path: Path, ids: dict[str, int]) -> None:
+    """A changed or missing saved copy un-verifies the quote and says why, instead of crashing."""
+    url = f"/api/observations/{ids['obs_founder']}/chain"
+    assert client.get(url, headers=auth()).json()["problem"] is None
+    conn = connect(tmp_path / "academy.sqlite")
+    row = conn.execute(
+        "SELECT s.text_path, o.excerpt FROM observation o JOIN source_snapshot s ON s.id = o.snapshot_id "
+        "WHERE o.id = ?",
+        (ids["obs_founder"],),
+    ).fetchone()
+    conn.close()
+    text_file = tmp_path / row["text_path"]
+    text_file.chmod(0o644)
+    text_file.write_text(text_file.read_text(encoding="utf-8").replace(row["excerpt"], "someone else"), encoding="utf-8")
+    changed = client.get(url, headers=auth()).json()
+    assert changed["verified"] is False
+    assert changed["context"] is None
+    assert changed["problem"] == "These words weren't found in the saved copy of this page."
+    text_file.unlink()
+    missing = client.get(url, headers=auth())
+    assert missing.status_code == 200
+    assert missing.json()["verified"] is False
+    assert missing.json()["snapshot"]["url"] == "https://farza.com/"
+    assert "missing" in missing.json()["problem"]
+
+
+def test_resume_refuses_path_ids(client: TestClient, tmp_path: Path) -> None:
+    """A mission id that is really a path is refused before any file outside missions/ is read."""
+    outside = "../service/tests/fixtures/runner/missions/mx"
+    assert (MISSIONS / outside / "manifest.json").is_file()
+    response = client.put("/api/resume", headers=auth(), json={"mission_id": outside})
+    assert response.status_code == 400
+    conn = connect(tmp_path / "academy.sqlite")
+    assert conn.execute("SELECT COUNT(*) FROM mission").fetchone()[0] == 0
+    conn.close()
+
+
+def test_resume_code_hash_follows_its_mission(client: TestClient, tmp_path: Path) -> None:
+    """The saved code hash survives a save on the same mission and is cleared when the mission changes."""
+    client.put("/api/resume", headers=auth(), json={"mission_id": "m1a"})
+    conn = connect(tmp_path / "academy.sqlite")
+    conn.execute("UPDATE resume_state SET code_hash = 'abc' WHERE id = 1")
+    conn.commit()
+    conn.close()
+    same = client.put("/api/resume", headers=auth(), json={"mission_id": "m1a", "worked": "more"})
+    assert same.json()["code_hash"] == "abc"
+    moved = client.put("/api/resume", headers=auth(), json={"mission_id": "m0"})
+    assert moved.json()["code_hash"] is None
+
+
+def test_errors_share_one_shape(client: TestClient) -> None:
+    """Framework errors use the same {"error": ...} body as the API's own, and the docs pages are off."""
+    missing_field = client.post("/api/proposals/1/decision", headers=auth(), json={})
+    assert missing_field.status_code == 422
+    assert missing_field.json() == {"error": "decision: Field required"}
+    for path in ("/docs", "/openapi.json", "/nope"):
+        response = client.get(path, headers=auth())
+        assert response.status_code == 404
+        assert response.json() == {"error": "not found"}
+
+
+def test_serve_writes_a_private_token(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """serve() writes a fresh 0600 token that the app it starts accepts, and binds only loopback."""
+    started: dict[str, object] = {}
+    monkeypatch.setattr(
+        "academy.api.uvicorn.run", lambda app, host, port: started.update(app=app, host=host, port=port)
+    )
+    serve(host="127.0.0.1", port=8765, data_dir=tmp_path)
+    token_file = tmp_path / "session-token"
+    assert token_file.stat().st_mode & 0o777 == 0o600
+    assert (started["host"], started["port"]) == ("127.0.0.1", 8765)
+    with TestClient(started["app"], base_url=BASE_URL) as served:
+        assert served.get("/api/resume", headers={"X-Academy-Token": token_file.read_text()}).status_code == 200
+        assert served.get("/api/resume").status_code == 401

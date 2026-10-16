@@ -2,15 +2,15 @@
 
 The service is the only writer of the ledger and the research store. Every route except
 GET /api/health needs the session token in the X-Academy-Token header, compared in constant
-time. serve() refuses to bind anything but 127.0.0.1 or localhost, and no CORS middleware is
-installed, so a page open in another tab cannot read or change anything.
+time. Every request must also name 127.0.0.1 or localhost as its Host, which stops DNS
+rebinding. serve() refuses to bind anything but 127.0.0.1 or localhost, and no CORS middleware
+is installed, so a page open in another tab cannot read or change anything.
 """
 from __future__ import annotations
 
 import hmac
 import json
 import os
-import re
 import secrets
 import sqlite3
 from collections.abc import Awaitable, Callable, Iterator
@@ -21,16 +21,24 @@ from typing import Any
 
 import uvicorn
 from fastapi import FastAPI, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from academy.db import apply_schema, connect
 from academy.research.store import SnapshotStore
 from academy.research.text import contains_quote
+from academy.runner import MISSION_ID, load_manifest, register_mission
 
-_MISSION_ID_RE = re.compile(r"[a-z0-9]+")
 _LOCAL_HOSTS = ("127.0.0.1", "localhost")
+_HOST_NAMES = frozenset({"127.0.0.1", "localhost", "::1"})
 _CONTEXT_CHARS = 160
+# Observations that belong to one company's brief: about the company, or about its founders.
+_ABOUT_COMPANY = (
+    "(subject_type = 'company' AND subject_id = ?) "
+    "OR (subject_type = 'founder' AND subject_id IN (SELECT id FROM founder WHERE company_id = ?))"
+)
 
 
 def _now() -> str:
@@ -53,6 +61,14 @@ def _rows(rows: list[sqlite3.Row]) -> list[dict[str, Any]]:
 def _error(status: int, message: str) -> JSONResponse:
     """Return a JSON body of the form {"error": message} with the given status code."""
     return JSONResponse(status_code=status, content={"error": message})
+
+
+def _host_name(header: str) -> str:
+    """Return the host named in a Host header, lower-cased and without its port."""
+    host = header.strip().lower()
+    if host.startswith("["):
+        return host[1 : host.find("]")] if "]" in host else ""
+    return host.rsplit(":", 1)[0] if host.count(":") == 1 else host
 
 
 @contextmanager
@@ -115,56 +131,53 @@ def _context(text: str, excerpt: str) -> dict[str, str] | None:
     }
 
 
-def _ensure_mission(conn: sqlite3.Connection, missions_dir: Path, mission_id: str) -> bool:
-    """Make sure a mission row exists for the id, reading its manifest. Return whether it does.
-
-    resume_state.mission_id is a foreign key into mission, but the mission table is only filled
-    when a mission is run. Saving a resume against a mission that is on disk registers it first,
-    so the save is honest about which mission it belongs to.
-    """
-    found = conn.execute("SELECT 1 FROM mission WHERE id = ?", (mission_id,)).fetchone()
-    if found is not None:
-        return True
-    manifest_path = missions_dir / mission_id / "manifest.json"
-    if not manifest_path.is_file():
-        return False
-    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    conn.execute(
-        "INSERT INTO mission(id, course_code, number, title, manifest_version, manifest_json) "
-        "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING",
-        (
-            mission_id,
-            manifest.get("course", "CS101"),
-            str(manifest.get("number", mission_id)),
-            manifest.get("title", mission_id),
-            int(manifest.get("version", 1)),
-            json.dumps(manifest, sort_keys=True),
-        ),
-    )
-    return True
+def _quote_problem(verified: bool, context: dict[str, str] | None) -> str | None:
+    """Say in plain words why a quote did not verify, or None when it did."""
+    if verified:
+        return None
+    if context is None:
+        return "These words weren't found in the saved copy of this page."
+    return "This quote is too short to check on its own."
 
 
 def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str) -> FastAPI:
     """Build the local API app for one data directory, mission folder and session token."""
+    if not token:
+        raise ValueError("create_app needs a non-empty session token")
     db_path = Path(db_path)
     data_dir = Path(data_dir)
     missions_dir = Path(missions_dir)
     snapshots = SnapshotStore(data_dir)
 
-    app = FastAPI(title="Academy API")
+    app = FastAPI(title="Academy API", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
-    async def require_token(
+    async def guard(
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        """Let GET /api/health through, and require the session token for every other request."""
+        """Refuse foreign Host headers, let GET /api/health through, and require the token elsewhere."""
+        if _host_name(request.headers.get("host", "")) not in _HOST_NAMES:
+            return _error(403, "unexpected host")
         if request.method == "GET" and request.url.path == "/api/health":
             return await call_next(request)
         provided = request.headers.get("X-Academy-Token", "")
         if not hmac.compare_digest(provided.encode("utf-8"), token.encode("utf-8")):
             return _error(401, "unauthorized")
         return await call_next(request)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:
+        """Answer a malformed path or body in the same {"error": ...} shape as every other error."""
+        problems = exc.errors()
+        first = problems[0] if problems else {}
+        where = ".".join(str(part) for part in first.get("loc", ())[1:]) or "request"
+        return _error(422, f"{where}: {first.get('msg', 'invalid value')}")
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        """Answer an unknown route or method in the same {"error": ...} shape."""
+        return _error(exc.status_code, str(exc.detail).lower())
 
     @app.get("/api/health")
     def health() -> dict[str, bool]:
@@ -186,16 +199,15 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str)
             ).fetchall()
             observations = conn.execute(
                 "SELECT id, statement, provenance, excerpt, locator, stated_date, date_basis, "
-                "created_by, snapshot_id FROM observation "
-                "WHERE (subject_type = 'company' AND subject_id = ?) "
-                "OR (subject_type = 'founder' AND subject_id IN "
-                "(SELECT id FROM founder WHERE company_id = ?)) ORDER BY id",
+                "created_by, snapshot_id FROM observation WHERE " + _ABOUT_COMPANY + " ORDER BY id",
                 (company_id, company_id),
             ).fetchall()
             proposal_rows = conn.execute(
-                "SELECT id FROM connection_proposal ORDER BY id"
+                "SELECT DISTINCT proposal_id FROM connection_evidence WHERE observation_id IN "
+                "(SELECT id FROM observation WHERE " + _ABOUT_COMPANY + ") ORDER BY proposal_id",
+                (company_id, company_id),
             ).fetchall()
-            proposals = [_proposal(conn, row["id"]) for row in proposal_rows]
+            proposals = [_proposal(conn, row["proposal_id"]) for row in proposal_rows]
             interests = conn.execute(
                 "SELECT * FROM profile_fact WHERE selected = 1 ORDER BY id"
             ).fetchall()
@@ -225,6 +237,7 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str)
             snapshot: dict[str, Any] | None = None
             context: dict[str, str] | None = None
             verified = False
+            problem: str | None = None
             if observation["snapshot_id"] is not None:
                 snapshot_row = conn.execute(
                     "SELECT url, final_url, fetched_at, text_hash, text_path FROM source_snapshot "
@@ -238,17 +251,23 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str)
                         "fetched_at": snapshot_row["fetched_at"],
                         "text_hash": snapshot_row["text_hash"],
                     }
-                    text = (snapshots.root / snapshot_row["text_path"]).read_text(encoding="utf-8")
                     excerpt = observation["excerpt"] or ""
-                    if excerpt:
-                        verified = contains_quote(text, excerpt)
-                        context = _context(text, excerpt)
+                    try:
+                        text = (snapshots.root / snapshot_row["text_path"]).read_text(encoding="utf-8")
+                    except OSError:
+                        problem = "The saved copy of this page is missing, so its words can't be re-checked."
+                    else:
+                        if excerpt:
+                            verified = contains_quote(text, excerpt)
+                            context = _context(text, excerpt)
+                            problem = _quote_problem(verified, context)
         return JSONResponse(
             content={
                 "observation": _row(observation),
                 "snapshot": snapshot,
                 "context": context,
                 "verified": verified,
+                "problem": problem,
             }
         )
 
@@ -283,7 +302,7 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str)
     @app.get("/api/missions/{mission_id:path}")
     def mission(mission_id: str) -> Response:
         """Return a mission's manifest and markdown, refusing any id outside [a-z0-9]+."""
-        if _MISSION_ID_RE.fullmatch(mission_id) is None:
+        if MISSION_ID.fullmatch(mission_id) is None:
             return _error(400, "invalid mission id")
         directory = missions_dir / mission_id
         manifest_path = directory / "manifest.json"
@@ -303,17 +322,30 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str)
 
     @app.put("/api/resume")
     def put_resume(body: ResumeBody) -> Response:
-        """Upsert the single resume row and stamp it with the current time."""
+        """Upsert the single resume row and stamp it with the current time.
+
+        resume_state.mission_id is a foreign key into mission, so a mission on disk is registered
+        first. The stored code hash only survives while the mission stays the same: a hash of
+        another mission's files would say nothing about this one.
+        """
         mission_id = body.mission_id or None
         with _db(db_path) as conn:
-            if mission_id is not None and not _ensure_mission(conn, missions_dir, mission_id):
-                return _error(422, "unknown mission")
+            if mission_id is not None:
+                if MISSION_ID.fullmatch(mission_id) is None:
+                    return _error(400, "invalid mission id")
+                try:
+                    manifest = load_manifest(missions_dir, mission_id)
+                except KeyError:
+                    return _error(422, "unknown mission")
+                register_mission(conn, manifest, mission_id)
             conn.execute(
                 "INSERT INTO resume_state(id, mission_id, worked, open_issue, next_step, saved_at) "
                 "VALUES (1, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET "
                 "mission_id = excluded.mission_id, worked = excluded.worked, "
                 "open_issue = excluded.open_issue, next_step = excluded.next_step, "
-                "saved_at = excluded.saved_at",
+                "saved_at = excluded.saved_at, "
+                "code_hash = CASE WHEN resume_state.mission_id IS excluded.mission_id "
+                "THEN resume_state.code_hash END",
                 (mission_id, body.worked, body.open_issue, body.next_step, _now()),
             )
             conn.commit()
@@ -331,10 +363,10 @@ def serve(*, host: str = "127.0.0.1", port: int = 8765, data_dir: Path) -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
     token = secrets.token_urlsafe(32)
     token_path = data_dir / "session-token"
-    descriptor = os.open(token_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    descriptor = os.open(token_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+    os.fchmod(descriptor, 0o600)
     with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
         handle.write(token)
-    os.chmod(token_path, 0o600)
     db_path = data_dir / "academy.sqlite"
     with _db(db_path) as conn:
         apply_schema(conn)
