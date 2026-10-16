@@ -126,7 +126,8 @@ Record and replay one browser workflow, prove it worked, and stop safely when pa
 | 12 | Milestone: Ghost v0 | One real workflow, replayed and verified | integration |
 
 **Gates:** a retry that never double-submits under a planted failure; diagnosing a failure from logs; a browser check
-that passes every declared case (slow load, late element, renamed button) ten runs in a row. **Trial:** an
+that either finishes with proof or stops safely on every declared case (slow load, late element, renamed
+button), ten runs in a row. That proves those cases only. **Trial:** an
 unfamiliar broken app with intermittent failures (built by Codex).
 
 ---
@@ -141,7 +142,7 @@ allowed and can't bill, and that hitting a limit stops the work. Every lesson al
 | # | Lesson | He can then | Concepts |
 |---|---|---|---|
 | 1 | Continue, first draft | Spot the unsupported claims in a confident model handoff | tokens, context window, sampling (L1), unsupported claims (L2) · R V |
-| 2 | Models from code at ₹0 | Call Codex or Claude from a script, with a mock for offline runs, bounded retries and a clean stop at the limit | headless CLIs, mocks, quota stops (L2) · R |
+| 2 | Models from code at ₹0 | Call Codex or Claude from a script with their own tools and file writes switched off, plus a mock for offline runs, bounded retries and a clean stop at the limit | headless CLIs in locked-down modes, mocks, quota stops (L2) · R |
 | 3 | Output in the right shape | Force structured answers and repair the ones that don't fit | JSON schemas, validation, repair loops (L2) · R V |
 | 4 | Is it actually true? | Check every claim against the source it cites | claim-source checks, valid vs true (L2) · V |
 | 5 | Grounded answers | Make answers cite sources or refuse | retrieval (keyword L2, embeddings L1), citations (L2) · G R V |

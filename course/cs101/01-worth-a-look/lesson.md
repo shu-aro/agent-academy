@@ -9,7 +9,7 @@ stages: [R]
 
 ## Six updates just landed
 
-Six startups posted updates this week. You've got time to dig into two.
+Six startups posted updates this week. Which ones are worth your time?
 
 ```cards fixtures/updates.json
 ```
@@ -20,16 +20,16 @@ Made-up companies for now. Real founders come at the end of this course.
 
 ## Your call
 
-Pick the two you'd actually look into.
+Mark each one: worth a look, or skip.
 
-```choose fixtures/updates.json pick=2 save=gut_picks
+```choose fixtures/updates.json save=gut_picks min_each=1
 ```
 
 ---
 
-## Why those two?
+## Why?
 
-One sentence. What made them worth your time?
+One sentence. What made your picks worth it?
 
 ```write save=gut_rule placeholder="They're worth a look because..."
 ```
@@ -49,16 +49,23 @@ has_source = True
 is_repost = False
 ```
 
+Each line stores a value under a name: `=` means "store this here". Quotes mean text. `True` and `False` are
+yes-or-no values, called booleans.
+
 ```deeper
-Each line stores a value under a name. `=` means "store this here", not "equals", which trips up almost everyone at
-first. Text goes in quotes. `True` and `False` are their own kind of value, called booleans.
+`=` doesn't mean "equals", which trips up almost everyone at first. Names can't have spaces, which is why it's
+`has_source`. And Python is fussy about capitals: `True` works, `true` doesn't.
 ```
 
 ---
 
 ## Run it
 
-Those four lines are the top of `scout.py`, in your Scout folder. Open a terminal and run:
+```setup scout.py
+```
+
+Those four lines are the top of `scout.py`, in your Scout folder. Under them is one more line, `print(headline)`.
+`print` shows a value on screen. Open a terminal and run:
 
 ```shell
 cd ~/builds/scout
@@ -66,7 +73,7 @@ python3 scout.py
 ```
 
 ```predict
-Below the values there's one more line: `print(headline)`. What shows up?
+What shows up?
 ```
 
 ```deeper
@@ -93,19 +100,7 @@ else:
 `has_source` is True for update 1. Which line will print?
 ```
 
-Now run it and see.
-
----
-
-## Flip it
-
-Change `has_source = True` to `has_source = False`, and run it again.
-
-```predict
-What prints now?
-```
-
-Seen it? Flip it back to `True`.
+Run it. Then change `has_source` to `False`, run it again, and flip it back.
 
 ```deeper
 Nothing else changed: same company, same headline. One value flipped and the program took the other branch. That's
@@ -122,23 +117,26 @@ Change `if has_source:` to `if has_source = True:` and run it.
 Python will refuse to run it. What do you think it's complaining about?
 ```
 
-Read the **last line** of the error first. It names the problem, and the line number says where. Then put the line
+Read the **last line** of the error first: it says what's wrong, and the line number says where. Then put the line
 back.
 
 ```deeper
-`=` stores a value. `==` asks "are these the same?". An `if` needs a question, so Python suggests `==`. Most errors
-you'll meet are this friendly once you read the last line.
+`=` stores. `==` compares: "are these the same?". An `if` needs a question, so Python suggests `==`.
+`if has_source == True:` would work too, but `if has_source:` already asks it.
 ```
 
 ---
 
 ## Your rule, in code
 
-Back to your sentence. Pick the **one** signal in it that matters most, and replace the example under the line with
-your own `if`/`else`. It should print exactly `Worth a look` or `Skip for now`.
+Back to your sentence. Pick the **one** signal in it that matters most. If it's `has_source` or `is_repost`, use it.
+If it isn't, add it: give it a name and mark which updates have it.
 
-Scout only knows four things about an update so far: `company`, `headline`, `has_source` and `is_repost`. If your
-signal isn't one of them (say, "they raised money"), use the closest one. Scout learns to read headlines in lesson 5.
+```signal fixtures/updates.json save=my_signal
+```
+
+Then replace the example under the line with your own `if`/`else`. It should print exactly `Worth a look` or
+`Skip for now`.
 
 ```task hands file=scout.py
 Write this one yourself, no AI. Reading and writing rules like this is how you'll catch Claude's mistakes later.
@@ -148,25 +146,24 @@ Write this one yourself, no AI. Reading and writing rules like this is how you'l
 
 ## Scout vs your gut
 
-Press **Check**. Scout runs your rule on all six updates and compares its picks with yours.
+Press **Check**. Scout runs your rule on all six updates and compares its calls with yours.
 
 ```check decides gut_agreement
 ```
 
-If they disagree, that's the interesting part. Either your gut used a signal your code doesn't have yet, or your
-code caught something your gut missed. Look at updates 4 and 5 again.
+If they disagree, one of three things happened: your gut used a signal your rule doesn't have, your rule caught
+something your gut missed, or your rule has a bug. Worth finding out which.
 
 ```deeper
-How it works: for each update, Scout swaps that update's four values in above the line, then runs your rule. Six
-runs, one rule. In lesson 4 you'll write that loop yourself.
+How it works: for each update, Scout swaps that update's values in above the line, then runs your rule. Six runs,
+one rule. In lesson 4 you'll write that loop yourself.
 ```
 
 ---
 
 ## Where this goes
 
-Your gut and Scout don't fully agree yet. The next four lessons close that gap. By lesson 15, Scout reads real
-founders' pages and hands you something like this:
+By lesson 15, Scout reads real founders' pages and hands you something like this:
 
 ```text
 Worth a look (2)
@@ -179,5 +176,12 @@ Skipped: 1 repost, 2 not for you
 
 Every line of it will be code you wrote.
 
-```map light=values,booleans,if-else
+---
+
+## Which rule wins?
+
+Update 5 has a source, and it's a repost. Worth a look or not? Two signals, pulling opposite ways. Next lesson, you
+decide which one wins.
+
+```map practised=values,booleans,if-else
 ```
