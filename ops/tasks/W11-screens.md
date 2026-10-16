@@ -52,3 +52,55 @@ backed by the local API.
 - The token is stored in localStorage or sessionStorage, is sent to anything but a relative `/api/...` URL, or
   appears anywhere in `dist/` after `pnpm build`.
 - Anything outside "Writes" changes.
+
+## Revision 1 (16 Oct): what failed the audit, and exactly what to change
+The audit compared screenshots at 1470×800 and 520×1000 against the concepts. The API client, the token handling
+and the CSS port are good, so keep them. Change only the following.
+
+**Archive**
+1. **No overlap.** Cards cover the title block. No card may overlap the header (eyebrow, title, subtitle), the
+   "Pages saved" line or the legend, at 1470×800 or 1280×720.
+2. **The concept's composition, not a grid.** Use the concept's slots, as fractions of the board width (W, the
+   board's `clientWidth`) and the window height (H). Place each at left = x·W + 30px and top = y·H, rotated r
+   degrees:
+   - A (.07, .34, −1.6), B (.30, .25, 1.2), C (.09, .64, 1.4), D (.33, .55, −1), E (.56, .70, 1.8), F (.58, .20, −1.4)
+   - The proposal card goes at left = .6·W, top = .42·H.
+   - Clamp every top to at least the header's bottom + 16px.
+3. **Slot assignment** (deterministic):
+   - The proposal's evidence comes first. Its note with a source page goes to D, left of the proposal. Its
+     `user_provided` note goes to F, above it. With several, the first by id gets the slot.
+   - Every other note, in id order, takes the next free slot in the order A, B, C, E.
+   - Notes left over stack behind E. Each one is offset 16px right and 14px up per depth, rotated 1.4° more per
+     depth, and drawn behind. A selected note in the stack comes to the front without moving.
+4. **Threads**, as in the concept: a quadratic curve from each evidence note to a pin at the proposal's left edge,
+   at its middle height, with the control point 30px below the midpoint. The curve leaves from the note's
+   right-middle when it's left of the proposal, otherwise from its bottom-centre. Put a pin dot at each end.
+5. **Source label.** Use the host of the note's `source_url` without `www.`, plus the path when it's exactly one
+   segment ("farza.com", "ycombinator.com", "heyclicky.com/changelog"). A `user_provided` note shows the From you
+   ribbon and "You, {D Mon}" from `created_at`.
+6. **The line under the board** reads "Pages saved {D Mon} · next look {D Mon}", using the latest `last_success_at`
+   and the earliest `next_due_at` across `sources`.
+7. **The exact words in the chain panel.**
+   - Trim `before` to its last ≤ 90 characters, starting at a word boundary, with "…" first when trimmed.
+   - Trim `after` to its first ≤ 60 characters, ending at a word boundary, with "…" last when trimmed.
+   - Dim both as in the concept, with the match in `<mark>`.
+
+**Mission rail**
+8. **Steps come from `manifest.steps`, in order.** Each step names the exact `## ` heading of its section.
+   - The card shows that section's body, titled with the heading minus any leading "N · ".
+   - Sections that aren't steps don't appear in the card. The side panel covers hints, the coach and the terms.
+9. **The Run check button and the check list** appear only on steps with `"check": true`.
+   - The hint ladder appears only on a step with `"hints": "<check id>"`, and uses only that check's ladder.
+   - It reads "Need a nudge? (k of n)" and reveals one rung at a time.
+10. **The check list** shows every manifest check by its capitalised id ("Runs", "Company", "Committed").
+    - Before any result, each one shows "·" and "Not run yet."
+    - Results arrive in the next build step. Write this rule now: a check that comes after a failed one shows "·"
+      and "Not checked until {earlier name} is right."
+11. **The subtitle** is `manifest.summary`.
+12. **Full-strength text, as in the concept.** The step card, its body and the check list aren't dimmed. Only the
+    disabled Run check button and its note are muted.
+13. **No overlap with the footer.** Nothing may overlap the fixed "Rest here" footer at 520×1000 or 1470×800. Give
+    the rail enough bottom padding.
+14. Keep the embers, the coach box, the terms and everything else that already matches.
+
+**Check:** the same as before, plus no overlap anywhere at 1470×800, 1280×720 and 520×1000.
