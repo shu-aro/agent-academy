@@ -89,24 +89,21 @@ exports he chooses to give it.
 - **Shubhra:** product direction, his rules and policies, his code, and the final say.
 
 ## The pilot (before any more platform)
-Lesson 1, "Which updates deserve your attention?":
-0. Open with six realistic YC company updates, some misleading. His call: which deserve a closer look? Then: encoding
-   that judgment takes code (ChatGPT's opening, adopted).
-1. A **throwaway demo** shows the finished idea working on a few fixture updates. It's labelled disposable: we supply
-   the fixtures and the loading code, and he owns the behaviour.
-2. A two-step `if` / `else` worked example.
-3. A worked task: missing source means "Needs a source", otherwise "Ready to inspect".
-4. Short steps teach `elif` and priority.
-5. **His genuine choice:** when conditions compete (already reviewed and missing a source), which wins? He decides and
-   implements it in **his own** Scout repo.
-6. Milestone: his stated policy across all four reviewed/source cases, checked.
+Syllabus lessons 1 and 2 (`docs/syllabus.md`), written in full under `course/cs101/`:
+1. **Lesson 1:** six startup updates, some misleading (ChatGPT's opening). He picks two by gut and says why in one
+   sentence. That sentence becomes code: values, a worked `if` / `else`, flipping a value, breaking it on purpose and
+   reading the error, then his own one-signal rule, written without AI. Scout runs his rule on all six updates and
+   shows how often it agrees with his gut. We supply the fixtures and the check; the rule is all his.
+2. **Lesson 2:** `elif` and priority, then **his genuine choice:** when conditions compete (already reviewed and
+   missing a source), which wins? He decides and implements it in his own Scout, checked across all four
+   reviewed/source cases.
 
-After the pilot, and only as readiness shows: collections and loops, functions and tests, then persistence. That
-gets Scout v0 to its first real digest.
+After the pilot, the syllabus order holds, paced by readiness rather than a calendar.
 
 Measure two things: did it feel useful, and can he change the program himself afterwards? Fix the course before
-writing lesson 2. Freeze all platform work except what this lesson needs: one lesson workspace and the existing
-runner. Growing towers and new map integration wait until the pilot has worked.
+finalising anything past the pilot; later lessons can be drafted meanwhile, expecting rework. Freeze all platform work
+except what the pilot needs: one lesson workspace and the existing runner. Growing towers and new map integration wait
+until the pilot has worked.
 
 ## Execution limits (from the coach tests)
 Proven on Claude Code 2.1.296 and codex-cli 0.162.1: read-only Learn coaching, and Direct agents that write only to a

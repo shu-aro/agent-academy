@@ -1,0 +1,31 @@
+{
+  "id": "cs101-01",
+  "course": "CS101",
+  "title": "Which updates deserve a look?",
+  "version": 2,
+  "build": "scout",
+  "learner_repo": "~/builds/scout",
+  "starter": "starter/",
+  "targets": ["scout.py"],
+  "fixtures": "fixtures/",
+  "summary": "Six updates, your call, then your judgment as running code: values, if/else, and your first error.",
+  "concepts": {"running-a-program": "L2", "values": "L2", "booleans": "L2", "if-else": "L2", "reading-errors": "L1"},
+  "checks": [
+    {"id": "decides", "kind": "pytest", "test": "checks/test_lesson.py::test_rule_decides_every_update",
+     "on_fail": "Scout couldn't get a clear verdict out of your rule for every update."},
+    {"id": "gut_agreement", "kind": "pytest", "role": "compare", "state": ["gut_picks"],
+     "test": "checks/test_lesson.py::test_scout_agrees_with_gut", "on_fail": ""}
+  ],
+  "hints": {
+    "decides": [
+      "Under the line you need an if that checks one of the four values, then else:, each with an indented print below it.",
+      "Check the words exactly: print(\"Worth a look\") and print(\"Skip for now\"). Capitals and spaces count.",
+      "One rule that works: if not is_repost: then print(\"Worth a look\"), else: then print(\"Skip for now\"), each print indented four spaces."
+    ]
+  },
+  "terms": ["value", "name", "text", "boolean", "if", "else", "indentation", "error"],
+  "evidence": [
+    {"concept": "if-else", "kind": "check", "from": "decides", "zone": "hands"},
+    {"concept": "booleans", "kind": "check", "from": "decides", "zone": "hands"}
+  ]
+}

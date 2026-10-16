@@ -1,0 +1,63 @@
+"""Lesson 1 checks. The runner copies the learner's scout.py, this checks folder and the lesson's fixtures into one
+run folder, plus state.json with what he chose in the lesson.
+
+Scout runs his rule once per update: it swaps that update's four values in above the marker line, keeps everything
+he wrote below it (on the same line numbers, so errors point at his lines), and reads the last line printed.
+"""
+import json
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+MARKER = "# Your rule goes below this line."
+VERDICTS = ("Worth a look", "Skip for now")
+FIELDS = ("company", "headline", "has_source", "is_repost")
+UPDATES = json.loads((ROOT / "fixtures" / "updates.json").read_text(encoding="utf-8"))
+
+
+def his_rule() -> tuple[int, str]:
+    """The number of lines above the marker, and everything he wrote below it."""
+    text = (ROOT / "scout.py").read_text(encoding="utf-8")
+    assert MARKER in text, f"Scout looks for the line '{MARKER}' in scout.py. Put it back, above your rule."
+    above, rule = text.split(MARKER, 1)
+    assert rule.strip(), "There's nothing below the line yet. Your if/else goes under it."
+    return above.count("\n"), rule
+
+
+def verdict(update: dict, rule: tuple[int, str]) -> str:
+    """Run his rule on one update and return the last line it printed."""
+    lines_above, below = rule
+    values = "".join(f"{name} = {update[name]!r}\n" for name in FIELDS)
+    program = values + "\n" * max(0, lines_above - len(FIELDS)) + "#" + below
+    done = subprocess.run([sys.executable, "-c", program], capture_output=True, text=True, timeout=10, cwd=ROOT)
+    n = update["n"]
+    if done.returncode != 0:
+        error = done.stderr.strip().splitlines()
+        where = re.findall(r'File "<string>", line (\d+)', done.stderr)
+        at = f", line {where[-1]}" if where else ""
+        raise AssertionError(f"Your rule crashed on update {n}{at}: {error[-1] if error else 'no error message'}")
+    printed = [line.strip() for line in done.stdout.splitlines() if line.strip()]
+    assert printed, f"On update {n} your rule didn't print anything. Every update needs a verdict, so check your else."
+    assert printed[-1] in VERDICTS, f"On update {n} your rule printed '{printed[-1]}'. It should print exactly 'Worth a look' or 'Skip for now'."
+    return printed[-1]
+
+
+def test_rule_decides_every_update() -> None:
+    """Every update gets a clear verdict, and the verdict depends on the data."""
+    rule = his_rule()
+    verdicts = {verdict(u, rule) for u in UPDATES}
+    assert len(verdicts) == 2, "Your rule gives all six updates the same verdict, so it isn't looking at the data yet."
+
+
+def test_scout_agrees_with_gut() -> None:
+    """How many of the six updates his code and his gut call the same way. Shown as a meter, never graded."""
+    state = ROOT / "state.json"
+    assert state.is_file(), "Pick your two updates in the lesson first, so Scout has something to compare with."
+    gut = set(json.loads(state.read_text(encoding="utf-8"))["gut_picks"])
+    rule = his_rule()
+    code = {u["n"] for u in UPDATES if verdict(u, rule) == "Worth a look"}
+    split = [u["n"] for u in UPDATES if (u["n"] in gut) != (u["n"] in code)]
+    names = ", ".join(map(str, split[:-1])) + (f" and {split[-1]}" if len(split) > 1 else str(split[-1])) if split else ""
+    assert not split, f"Scout agrees with your gut on {len(UPDATES) - len(split)} of {len(UPDATES)}. You split on {'updates' if len(split) > 1 else 'update'} {names}."
