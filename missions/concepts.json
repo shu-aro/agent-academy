@@ -1,0 +1,34 @@
+{
+  "version": 2,
+  "courses": {
+    "CS101": {"name": "How software works", "region": "Rootfall Glade"}
+  },
+  "concepts": [
+    {"id": "how-programs-run", "chart_id": "run", "name": "How programs run", "course": "CS101", "mission": "m0", "requires": [],
+     "plain": "A program is a list of instructions the computer follows, top to bottom."},
+    {"id": "running-a-file", "chart_id": "file", "name": "Running a file", "course": "CS101", "mission": "m1a", "requires": ["how-programs-run"],
+     "plain": "You run a Python file from the terminal. Its output, or its error, appears right there."},
+    {"id": "terminal", "chart_id": "term", "name": "Terminal", "course": "CS101", "mission": "m1a", "requires": ["running-a-file"],
+     "plain": "The terminal is where you type commands instead of clicking."},
+    {"id": "git-commits", "chart_id": "git", "name": "Git commits", "course": "CS101", "mission": "m1a", "requires": ["terminal"],
+     "plain": "A commit is a saved snapshot of your code, with a note about what changed."},
+    {"id": "errors-tracebacks", "chart_id": "err", "name": "Errors & tracebacks", "course": "CS101", "mission": "m1a", "requires": ["running-a-file"],
+     "plain": "A traceback says what went wrong and on which line. Read it from the bottom up."},
+    {"id": "values-variables", "chart_id": "vals", "name": "Values & variables", "course": "CS101", "mission": "m1", "requires": ["running-a-file"],
+     "plain": "A variable is a name that points to a value, like company = \"HeyClicky\"."},
+    {"id": "lists-dicts", "chart_id": "lists", "name": "Lists & dicts", "course": "CS101", "mission": "m1", "requires": ["values-variables"],
+     "plain": "A list keeps things in order. A dict stores values under names."},
+    {"id": "conditions", "chart_id": "cond", "name": "Conditions", "course": "CS101", "mission": "m2", "requires": ["lists-dicts"],
+     "plain": "A condition lets a program choose: if something is true, do this; otherwise, that."},
+    {"id": "loops", "chart_id": "loops", "name": "Loops", "course": "CS101", "mission": "m3", "requires": ["conditions"],
+     "plain": "A loop repeats the same steps for every item in a collection. Here: every Farza note."},
+    {"id": "functions-tests", "chart_id": "funcs", "name": "Functions & tests", "course": "CS101", "mission": "m4", "requires": ["loops"],
+     "plain": "A function is a named, reusable step. A test checks it gives the right answer."},
+    {"id": "files-json", "chart_id": "files", "name": "Files & JSON", "course": "CS101", "mission": "m5", "requires": ["functions-tests"],
+     "plain": "JSON is plain text for saving data, so a program can load it again later."},
+    {"id": "comparing-snapshots", "chart_id": "snap", "name": "Comparing snapshots", "course": "CS101", "mission": "m6", "requires": ["files-json"],
+     "plain": "Compare two saved copies of a page and report what's new."},
+    {"id": "building-the-brief", "chart_id": "brief", "name": "Building the brief", "course": "CS101", "mission": "m7", "requires": ["files-json"],
+     "plain": "Wire your own functions into the brief you read every week."}
+  ]
+}

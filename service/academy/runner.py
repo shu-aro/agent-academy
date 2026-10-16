@@ -145,7 +145,7 @@ def _git_head_contains(repo: Path, path: str, needle: str) -> bool:
     return proc.returncode == 0 and needle in proc.stdout
 
 
-def _register_mission(conn: sqlite3.Connection, manifest: dict, mission_id: str) -> int:
+def register_mission(conn: sqlite3.Connection, manifest: dict, mission_id: str) -> int:
     """Make sure the mission row exists and matches the manifest. Returns the manifest version."""
     version = int(manifest.get("version", 1))
     conn.execute(
@@ -162,7 +162,7 @@ def _record(conn: sqlite3.Connection, manifest: dict, mission_id: str, digest: s
             results: tuple[CheckResult, ...]) -> int:
     """Append this run to the ledger in one transaction and return the attempt id."""
     with conn:
-        version = _register_mission(conn, manifest, mission_id)
+        version = register_mission(conn, manifest, mission_id)
         row = conn.execute(
             "SELECT id FROM attempt WHERE mission_id = ? AND manifest_version = ? AND status = 'open' ORDER BY id DESC LIMIT 1",
             (mission_id, version),
