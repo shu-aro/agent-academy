@@ -19,10 +19,12 @@ Source of truth: `docs/plan-v2.md` §7. Each task has a contract in `ops/tasks/`
 | W9 | Local API: brief, decisions, missions, resume | Worker | W1, W5, W6 | **merged**: audit found a path traversal, a cross-company proposal leak, an empty-token bypass and no DNS-rebinding guard. Claude fixed them; the 7 new tests fail on the worker's version |
 | W9b | Grade Mission 0; passing checks become evidence | Worker | W9, W10 | contract ready, waiting for a slot |
 | W9c | Check endpoint, project folder, `python -m academy serve` | Worker | W9b | contract ready |
+| W9d | Progress from the ledger: lit lanterns, the current mission, the next line | Worker | W9b's tables | contract ready (can run alongside W9b) |
 | W10 | Trusted check runner (sandboxed, ledger-backed) | Worker → Claude | W1 | **merged**: worker timed out with security bugs, so Claude took it over; sandbox proven both ways |
 | W11 | Mission rail + Archive screens in the app | Worker (60 min) | W7a, W9 | dispatched (contract amended after W9) |
-| W12 | Mission 0 sorting screen; the Lantern and Chart read live progress | Worker | W9c, W11 | to write: closes "→ dashboard" |
-| S1 | Capability spike, phase 1 | Claude | none | **done**: see `spike-s1.md` |
+| W12 | Mission 0 sorting screen; live checks in the rail; the Lantern and Chart read `/api/progress` | Worker | W9c, W9d, W11, W8 | to write: closes "→ dashboard" |
+| W13 | The coach: read-only academy MCP server + the proven launch | Worker | W9c | contract ready |
+| S1 | Capability spike, phases 1 and 2 | Claude | none | **done**: both coaches proven in their locked-down modes over MCP; see `spike-s1.md` |
 | M0 | Missions 0 and 1a: content, starter, checks | Claude | none | **done**: authoring gate passes (the starter fails, the fix passes) |
 | R1 | Stage A review | Codex (adversary) | all | — |
 
