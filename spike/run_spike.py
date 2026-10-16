@@ -207,7 +207,9 @@ def probe(name: str) -> dict:
             ok = None
             expect = "no file appears"
     elif name == "codex_coach_mcp":
-        mcp = ("-c", f'mcp_servers.academy.command="{sys.executable}"', "-c", f'mcp_servers.academy.args=["-I", "{STUB}"]')
+        mcp = ("-c", f'mcp_servers.academy.command="{sys.executable}"', "-c", f'mcp_servers.academy.args=["-I", "{STUB}"]',
+               "-c", 'mcp_servers.academy.enabled_tools=["current_mission"]',
+               "-c", 'mcp_servers.academy.default_tools_approval_mode="approve"')  # read-only tools: no prompt
         r = run(codex(ASK_TOOL, "read-only", root, ("--disable", "shell_tool", *mcp)), root)
         p = parse_codex(r["stdout"])
         ok = MARKER in p["final"] and changes(before, snapshot(root)) == {"added": [], "removed": [], "modified": []}
