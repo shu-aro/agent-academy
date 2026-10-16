@@ -21,11 +21,14 @@ schema in `service/academy/db/schema.sql` (tables `concept`, `mission_concept`, 
 1. **`academy/catalog.py`**
    - `load_concepts(missions_dir: Path) -> dict[str, dict]` reads `missions/concepts.json` and returns the
      concepts keyed by id.
-   - `register_concepts(conn, missions_dir: Path, manifest: dict, mission_id: str) -> None` upserts one `concept`
-     row (`id`, `name`, `course_code` from the catalog's `course`, `plain`) for every id in the manifest's
-     `concepts`, plus one `mission_concept` row each. A manifest concept that's missing from the catalog raises
-     `KeyError` naming it. That's a content bug, so it's never skipped silently. It doesn't commit; the caller owns
-     the transaction.
+   - `register_concepts(conn, missions_dir: Path, manifest: dict, mission_id: str) -> None`:
+     - Upsert one `concept` row (`id`, `name`, `course_code` from the catalog's `course`, `plain`) for **every**
+       concept in the catalog, so progress can count the whole course, most of it still in fog.
+     - Then insert one `mission_concept` row for each id in the manifest's `concepts`.
+     - A manifest concept that's missing from the catalog raises `KeyError` naming it. That's a content bug, so it's
+       never skipped silently.
+     - Ignore catalog fields this task doesn't store (`chart_id`, `mission`, `requires`).
+     - It doesn't commit; the caller owns the transaction.
 2. **`run_checks`** becomes
    `run_checks(conn, missions_dir, mission_id, learner_repo: Path | None, *, now, sandbox=True, answers=None)`.
    - `answers` is `dict[str, list[str]] | None`: for each `answer_key` check id, one answer per item, in item order.
@@ -54,8 +57,8 @@ schema in `service/academy/db/schema.sql` (tables `concept`, `mission_concept`, 
 
 ## Tests (offline; a learner repo for sandboxed runs lives under `~/.academy-test/<uuid>` and is removed after,
 as in `test_runner.py`)
-1. `test_load_and_register_concepts`: registering m1a creates its 4 concept rows and 4 `mission_concept` rows,
-   with names from the catalog. Registering again changes nothing.
+1. `test_load_and_register_concepts`: registering m1a creates all 13 catalog concept rows, with names from the
+   catalog, and exactly 4 `mission_concept` rows. Registering again changes nothing.
 2. `test_unknown_concept_is_a_content_bug`: a manifest (in a temp copy of the missions folder) naming
    `not-a-concept` raises `KeyError` mentioning it.
 3. `test_m0_all_correct_passes_and_records_evidence`: the right answers pass, the attempt is `passed`, and there's
