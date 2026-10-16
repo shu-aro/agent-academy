@@ -142,10 +142,10 @@
   position: fixed;
   z-index: 3;
   opacity: 0;
-  animation: fadeUp 1s var(--out) forwards;
+  animation: chart-fadeUp 1s var(--out) forwards;
 }
 
-@keyframes fadeUp {
+@keyframes chart-fadeUp {
   from {
     opacity: 0;
     transform: translateY(8px);
@@ -486,14 +486,14 @@
 }
 
 .banner.show {
-  animation: banner 4.2s var(--ease) forwards;
+  animation: chart-banner 4.2s var(--ease) forwards;
 }
 
 .banner.show p {
-  animation: spread 4.2s var(--out) forwards;
+  animation: chart-spread 4.2s var(--out) forwards;
 }
 
-@keyframes banner {
+@keyframes chart-banner {
   0% {
     opacity: 0;
     filter: blur(10px);
@@ -510,7 +510,7 @@
   }
 }
 
-@keyframes spread {
+@keyframes chart-spread {
   from {
     letter-spacing: 0.75em;
   }
@@ -525,10 +525,10 @@
   background: #000;
   z-index: 6;
   pointer-events: none;
-  animation: lift 2s var(--ease) 0.15s forwards;
+  animation: chart-lift 2s var(--ease) 0.15s forwards;
 }
 
-@keyframes lift {
+@keyframes chart-lift {
   to {
     opacity: 0;
   }
