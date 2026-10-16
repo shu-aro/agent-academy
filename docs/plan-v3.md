@@ -20,18 +20,22 @@ verified before anything runs unattended. Lesson steps work offline if a coach i
 can recognise it in a real system and say why it exists; **L2** means he can use, change and debug it, including an
 independent fresh variant; **L3** adds unfamiliar systems, trade-offs and failure reasoning.
 
-## The shape: six regions, one main project, transfer projects, a harness capstone
-| Region | He builds | He can then |
-|---|---|---|
-| CS101 Rootfall Glade | **Scout v0** in the terminal: reads company updates from local fixtures, applies **his own rules** for what deserves attention, keeps sources, saves, prints a digest | Write, run, test and debug small Python programs; use git |
-| CS102 The Riverwild | **Scout v1**: fetches public pages and free APIs, cleans data, catches duplicates, stores history in SQLite, detects changes | Work with HTTP, JSON, SQL and messy real data |
-| CS201 Glasswood | **His research desk**: a web UI over Scout (the evidence board, now his own code) | Build a browser app with a backend he understands |
-| CS202 Ironbark Ridge | **Scout, dependable**: scheduled, logged, tested, recovers from failure. Transfer: a club-chat export tool | Keep software working; diagnose an unfamiliar broken app |
-| AI301 Whispering Grove | **Scout's reasoning**: evidence-linked suggestions and outreach drafts that keep uncertainty. Transfer: a study-notes extractor | Use LLMs with structured output, tools and evals, at ₹0 |
-| AI401 The Great Tree | **The investigation harness**: forensic-style revenue investigation over a synthetic company with planted traps (missing tracking, duplicate identities), with mock PostHog/Sentry/billing APIs he writes | Design and verify an agent harness |
+## The shape: six courses, six builds, revisits as skills grow
+One new build per course keeps it fresh. Older builds come back for small upgrades when a new skill makes them
+better, which is how real tools grow. Synthesis of Claude, Codex and ChatGPT (round 4).
 
-The revenue story still returns: a small "Leak" investigation appears as a transfer task once collections and joins
-are known, and its full version is the capstone.
+| Course | New build | Revisit |
+|---|---|---|
+| CS101 Rootfall Glade | **Scout**: founder research from local records, his own rules for what deserves attention, sources kept, a digest; ends with a first live page fetch so it's useful for outreach now | none |
+| CS102 The Riverwild | **Study assistant**: slides and PDFs into structured notes (parsing, data structures, SQLite, deterministic extraction first) | Scout goes live: HTTP, JSON, free public APIs, change history in SQLite |
+| CS201 Glasswood | **Club assistant**: a web app (backend, frontend, persistent data) over consented or fictional club-chat exports: search, decisions, deadlines | none |
+| CS202 Ironbark Ridge | **Ghost**: records and replays one browser workflow, verifies results, diagnoses failures, recovers from changed pages | Scout and Club run on schedules with logs and retries |
+| AI301 Whispering Grove | **Continue**: rebuilds a project's state from repo history, docs and chats; retrieval, structured output, evals | AI upgrades: study simplification, club summaries, Scout's evidence-linked suggestions |
+| AI401 The Great Tree | **VAR**: inspects, replays and supervises the agents he built; permissions, failure tests, recovery | Graduation: a forensic-style investigation over a synthetic company with planted traps, using all six builds' skills |
+
+Rules for builds: release one useful version before starting the next. First versions stay bounded (Ghost v0 replays
+explicit steps; it doesn't learn from one demo). Private chats are never automated: the club assistant works on
+exports he chooses to give it.
 
 ## How a lesson works
 - **One step:** one idea, 2 to 4 sentences, one small example or trace, one action. Depth only when he asks.
@@ -43,7 +47,10 @@ are known, and its full version is the capstone.
   concrete trace instead of having to guess which prerequisite he's missing.
 - **Short detached examples are allowed** (photography, music, club) when they isolate one mechanism. Then straight
   back to Scout.
-- **Synthetic fixtures with known answers** inside Scout, so checks are exact and bugs can be planted honestly.
+- **Synthetic fixtures with known answers**, so checks are exact. Plant misleading data and ambiguity, not just
+  obvious bugs; he challenges numbers, and that's a strength to train.
+- **A strict first-response budget:** after a mistake, a short concrete trace, never an essay. Real choices,
+  interesting failures and the occasional surprising side experiment; discovery isn't over-scripted.
 - **Retrieval lives inside the work:** an old concept he needs again, he writes himself. No quizzes, no recaps.
 - **Tone:** a sharp senior friend showing him something cool. The fantasy lives in the scenery, not in the copy.
 
@@ -83,6 +90,8 @@ are known, and its full version is the capstone.
 
 ## The pilot (before any more platform)
 Lesson 1, "Which updates deserve your attention?":
+0. Open with six realistic YC company updates, some misleading. His call: which deserve a closer look? Then: encoding
+   that judgment takes code (ChatGPT's opening, adopted).
 1. A **throwaway demo** shows the finished idea working on a few fixture updates. It's labelled disposable: we supply
    the fixtures and the loading code, and he owns the behaviour.
 2. A two-step `if` / `else` worked example.
