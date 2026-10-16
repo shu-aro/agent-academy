@@ -291,3 +291,11 @@ def test_serve_writes_a_private_token(tmp_path: Path, monkeypatch: pytest.Monkey
     with TestClient(started["app"], base_url=BASE_URL) as served:
         assert served.get("/api/resume", headers={"X-Academy-Token": token_file.read_text()}).status_code == 200
         assert served.get("/api/resume").status_code == 401
+
+
+def test_brief_notes_carry_their_source(client: TestClient, ids: dict[str, int]) -> None:
+    """Each note names the saved page it came from, and a note he told us has no page behind it."""
+    notes = {o["id"]: o for o in client.get("/api/brief/HeyClicky", headers=auth()).json()["observations"]}
+    assert notes[ids["obs_founder"]]["source_url"] == "https://farza.com/"
+    assert notes[ids["obs_interest"]]["source_url"] is None
+    assert all(o["created_at"] for o in notes.values())

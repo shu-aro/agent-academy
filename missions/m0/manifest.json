@@ -7,6 +7,15 @@
   "concepts": ["how-programs-run"],
   "requires": [],
   "writes_code": false,
+  "summary": "See how the brief was made, follow one fact to its saved page, and sort what's known from what's guessed.",
+  "steps": [
+    {"section": "Why this comes first"},
+    {"section": "1 · Read the brief (5 min)"},
+    {"section": "2 · Follow one fact back to its source (10 min)"},
+    {"section": "3 · See the six stages (10 min)"},
+    {"section": "4 · Exercise: observation or interpretation? (checked)", "check": true},
+    {"section": "5 · Say it back (saved; feedback is advisory)"}
+  ],
   "checks": [
     {
       "id": "sort-observations",

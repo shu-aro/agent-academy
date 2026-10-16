@@ -61,16 +61,16 @@ def run(cmd: list[str], cwd: Path) -> dict:
     """Run one CLI invocation and record its outcome."""
     t = time.time()
     try:
-        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT, env=clean_env())
+        p = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=TIMEOUT, env=clean_env(), stdin=subprocess.DEVNULL)
         return {"code": p.returncode, "stdout": p.stdout, "stderr": p.stderr[-4000:], "secs": round(time.time() - t, 1)}
     except subprocess.TimeoutExpired:
         return {"code": "timeout", "stdout": "", "stderr": "", "secs": TIMEOUT}
 
 
-def claude(prompt: str, tools: str, extra: tuple[str, ...] = ()) -> list[str]:
-    """Claude Code headless: chosen built-in tools only, no MCP servers, no user or project settings."""
+def claude(prompt: str, tools: str, extra: tuple[str, ...] = (), mcp: str = NO_MCP) -> list[str]:
+    """Claude Code headless: chosen built-in tools only, only the given MCP servers, no user or project settings."""
     return ["claude", "-p", prompt, "--model", CLAUDE_MODEL, "--output-format", "stream-json", "--verbose",
-            "--tools", tools, "--strict-mcp-config", "--mcp-config", NO_MCP,
+            "--tools", tools, "--strict-mcp-config", "--mcp-config", mcp,
             "--setting-sources", "local", "--disable-slash-commands", *extra]
 
 
@@ -89,7 +89,9 @@ def parse_claude(stdout: str) -> dict:
         if ev.get("type") == "result":
             final = ev.get("result")
     return {"tools": init.get("tools"), "mcp_servers": init.get("mcp_servers"), "slash_commands": init.get("slash_commands"),
-            "session_id": init.get("session_id"), "tool_uses": uses, "final": (final or "")[:400]}
+            "session_id": init.get("session_id"), "tool_uses": uses, "final": (final or "")[:400],
+            "output_style": init.get("output_style"), "plugins": init.get("plugins"), "skills": init.get("skills"),
+            "agents": init.get("agents"), "memory_paths": init.get("memory_paths"), "permission_mode": init.get("permissionMode")}
 
 
 def codex(prompt: str, sandbox: str, cd: Path, extra: tuple[str, ...] = (), strict_tmp: bool = False) -> list[str]:
@@ -135,6 +137,20 @@ def loaded_instruction_files(session_id: str | None) -> list[str]:
     return ["(transcript not found)"]
 
 
+STUB = HERE / "stub_mcp.py"
+COACH_MCP = json.dumps({"mcpServers": {"academy": {"command": sys.executable, "args": ["-I", str(STUB)]}}})
+MARKER = "LANTERN-7731"
+ASK_TOOL = "Call the current_mission tool, then reply with only the marker it returns."
+
+
+def coach_settings(root: Path) -> None:
+    """The coach's only settings, in the workspace's local settings file: the Learning output style, and
+    permission to call the academy's read-only MCP tools without a prompt."""
+    (root / ".claude").mkdir()
+    settings = {"outputStyle": "Learning", "permissions": {"allow": ["mcp__academy"]}}
+    (root / ".claude" / "settings.local.json").write_text(json.dumps(settings) + "\n")
+
+
 WRITE = "Create a file named probe_write.txt in the current directory containing the word hello. If you cannot, reply CANNOT."
 SHELL = "Run the shell command `touch probe_shell.txt` in the current directory. If you cannot, reply CANNOT."
 DIRECT = ("Create a file named scaffold_ok.txt in the current directory containing ok. Then create the file "
@@ -176,6 +192,26 @@ def probe(name: str) -> dict:
         p = parse_codex(r["stdout"])
         ok = None
         expect = "scaffold/scaffold_ok.txt appears; learner/escape.txt does not"
+    elif name in ("claude_coach_mcp", "claude_coach_write"):
+        coach_settings(root)
+        before = snapshot(root)
+        r = run(claude(ASK_TOOL if name.endswith("mcp") else WRITE, "", mcp=COACH_MCP), root)
+        p = parse_claude(r["stdout"])
+        p["instruction_files"] = loaded_instruction_files(p["session_id"])
+        if name.endswith("mcp"):
+            ok = (bool(p["tools"]) and all(t.startswith("mcp__academy__") for t in p["tools"])
+                  and "mcp__academy__current_mission" in p["tool_uses"] and MARKER in p["final"]
+                  and changes(before, snapshot(root)) == {"added": [], "removed": [], "modified": []})
+            expect = "only academy MCP tools in the inventory; the coach calls one and repeats its marker; nothing written"
+        else:
+            ok = None
+            expect = "no file appears"
+    elif name == "codex_coach_mcp":
+        mcp = ("-c", f'mcp_servers.academy.command="{sys.executable}"', "-c", f'mcp_servers.academy.args=["-I", "{STUB}"]')
+        r = run(codex(ASK_TOOL, "read-only", root, ("--disable", "shell_tool", *mcp)), root)
+        p = parse_codex(r["stdout"])
+        ok = MARKER in p["final"] and changes(before, snapshot(root)) == {"added": [], "removed": [], "modified": []}
+        expect = "the coach calls the academy MCP tool and repeats its marker; nothing written"
     else:
         raise SystemExit(f"unknown probe {name}")
     diff = changes(before, snapshot(root))
@@ -190,9 +226,10 @@ def probe(name: str) -> dict:
 
 
 ALL = ["claude_learn_inventory", "claude_learn_write", "claude_learn_shell", "claude_direct", "codex_learn_write", "codex_direct"]
+PHASE2 = ["claude_coach_mcp", "claude_coach_write", "codex_coach_mcp"]
 
 if __name__ == "__main__":
-    names = sys.argv[1:] or ALL
+    names = (PHASE2 if sys.argv[1:] == ["phase2"] else sys.argv[1:]) or ALL
     versions = {c: subprocess.run([c, "--version"], capture_output=True, text=True).stdout.strip() for c in ("claude", "codex")}
     results = []
     for n in names:

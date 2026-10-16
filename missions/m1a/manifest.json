@@ -11,6 +11,17 @@
   "targets": ["first_light.py"],
   "supplied": ["README.md"],
   "starter": "starter/",
+  "summary": "Run a file, read a failing check, fix one line, save your first commit.",
+  "steps": [
+    {"section": "What you'll be able to do after this"},
+    {"section": "Worked example first (read it, don't type yet)"},
+    {"section": "1 · Run it"},
+    {"section": "2 · Run the check", "check": true},
+    {"section": "3 · Fix one line", "check": true, "hints": "company"},
+    {"section": "4 · Run it again", "check": true},
+    {"section": "5 · Break it on purpose"},
+    {"section": "6 · Save your work as a commit", "check": true, "hints": "committed"}
+  ],
   "checks": [
     {"id": "runs", "kind": "pytest", "test": "checks/test_first_light.py::test_runs_without_error",
      "on_fail": "The file didn't run. Run python3 first_light.py yourself and read the last line of the error."},

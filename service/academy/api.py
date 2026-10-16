@@ -197,9 +197,12 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str)
             founders = conn.execute(
                 "SELECT * FROM founder WHERE company_id = ? ORDER BY id", (company_id,)
             ).fetchall()
+            # Each note carries the page it came from (null when he told us), so a card can name its source.
             observations = conn.execute(
-                "SELECT id, statement, provenance, excerpt, locator, stated_date, date_basis, "
-                "created_by, snapshot_id FROM observation WHERE " + _ABOUT_COMPANY + " ORDER BY id",
+                "SELECT o.id, o.statement, o.provenance, o.excerpt, o.locator, o.stated_date, o.date_basis, "
+                "o.created_by, o.snapshot_id, o.created_at, COALESCE(s.final_url, s.url) AS source_url "
+                "FROM observation o LEFT JOIN source_snapshot s ON s.id = o.snapshot_id "
+                "WHERE " + _ABOUT_COMPANY + " ORDER BY o.id",
                 (company_id, company_id),
             ).fetchall()
             proposal_rows = conn.execute(
