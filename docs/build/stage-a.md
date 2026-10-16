@@ -12,12 +12,12 @@ Source of truth: `docs/plan-v2.md` §7. Each task has a contract in `ops/tasks/`
 | W3 | HeyClicky changelog → dated entries | Worker | none | **merged**: audited, 39 entries independently confirmed |
 | W4 | Bounded fetcher | Worker | none | **merged**: audit hardened it (non-global ranges blocked, connections closed) |
 | W5 | Snapshot store + refresh runs | Worker | W1, W2, W4 | **merged**: audit fix (ingest leaves the transaction to the caller) |
-| W6 | Farza / HeyClicky brief v0 seed | Worker | W3, W5 | dispatched |
+| W6 | Farza / HeyClicky brief v0 seed | Worker | W3, W5 | **merged**: quotes, dates and links audited; atomicity proven by injected failure |
 | W7a | Web scaffold: Vite, React, TS, offline fonts, tokens | Worker | none | **merged**: clean install, typecheck and build all verified |
-| W7b | Port the Lantern home screen | Worker | W7a | contract ready |
+| W7b | Port the Lantern home screen | Worker | W7a | revision 1: the first port wasn't faithful (blown-out tree, uniform forest), and the worker forgot to commit |
 | W8 | Port the 3D Chart | Worker | W7a | contract ready |
-| W9 | Local API: brief, decisions, missions, resume | Worker | W1, W5, W6 | contract ready |
-| W10 | Trusted check runner (sandboxed, ledger-backed) | Worker | W1 | dispatched |
+| W9 | Local API: brief, decisions, missions, resume | Worker | W1, W5, W6 | dispatched |
+| W10 | Trusted check runner (sandboxed, ledger-backed) | Worker → Claude | W1 | **merged**: worker timed out with security bugs, so Claude took it over; sandbox proven both ways |
 | W11 | Mission rail + Archive screens in the app | Worker | W7a, W9 | contract ready |
 | S1 | Capability spike, phase 1 | Claude | none | **done**: see `spike-s1.md` |
 | M0 | Missions 0 and 1a: content, starter, checks | Claude | none | **done**: authoring gate passes (the starter fails, the fix passes) |
