@@ -27,6 +27,7 @@
     ],
     "committed": [
       "Two commands: one adds the file to the commit, one makes the commit.",
+      "If git says \"Please tell me who you are\", run the two git config lines from step 6 first, with your own name and email.",
       "git add first_light.py, then git commit -m \"First light\""
     ]
   },

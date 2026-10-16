@@ -42,11 +42,19 @@ quotes. On the next line, `print` shows a sentence followed by whatever `COMPANY
    - the last line says what kind of mistake it is (`SyntaxError`)
    - the lines above show which file and line it's on
    Put the quote back and run it once more.
-6. **Save your work as a commit.** A commit is a saved snapshot of your code, with a note saying what changed:
+6. **Save your work as a commit.** A commit is a saved snapshot of your code, with a note saying what changed.
+   Every commit records who made it, so the first time you commit on a computer, tell git your name and email.
+   You only do this once:
+   ```
+   git config --global user.name "Your Name"
+   git config --global user.email "you@example.com"
+   ```
+   Use your own name and email. Then save the snapshot:
    ```
    git add first_light.py
    git commit -m "First light"
    ```
+   Run `git log` to see it: your commit sits on top of the one the Academy made when it set up the folder.
    Press **Run check** one last time. It confirms the commit holds your fix.
 
 ## If you're stuck

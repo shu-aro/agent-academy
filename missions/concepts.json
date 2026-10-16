@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "concepts": [
+    {
+      "id": "how-programs-run",
+      "name": "How a program gets its facts",
+      "course": "CS101",
+      "plain": "A program is a list of steps the computer follows in order. The brief was made by one: fetch a page, save a copy, find the exact words, write them down. A fact you can't trace to saved words is a guess."
+    },
+    {
+      "id": "running-a-file",
+      "name": "Running a file",
+      "course": "CS101",
+      "plain": "Asking Python to read a file of code and carry out its lines from top to bottom."
+    },
+    {
+      "id": "terminal",
+      "name": "The terminal",
+      "course": "CS101",
+      "plain": "A window where you type commands instead of clicking. Each command is a program's name plus the details it needs."
+    },
+    {
+      "id": "errors-tracebacks",
+      "name": "Reading an error",
+      "course": "CS101",
+      "plain": "When Python can't go on, it prints a traceback. The last line says what kind of mistake it is; the lines above say where."
+    },
+    {
+      "id": "git-commits",
+      "name": "Commits",
+      "course": "CS101",
+      "plain": "A saved snapshot of your project with a note saying what changed. Every commit records who made it, and you can always go back to one."
+    }
+  ]
+}
