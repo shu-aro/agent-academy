@@ -3,6 +3,20 @@
 
 -- Learning tables
 
+CREATE TABLE IF NOT EXISTS lesson_event (
+    id INTEGER PRIMARY KEY,
+    lesson_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('step','answer','setup','file','run','check','tutor')),
+    key TEXT,
+    value_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS lesson_event_lesson ON lesson_event(lesson_id, id);
+CREATE TRIGGER IF NOT EXISTS lesson_event_no_update BEFORE UPDATE ON lesson_event
+BEGIN SELECT RAISE(ABORT, 'lesson_event is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS lesson_event_no_delete BEFORE DELETE ON lesson_event
+BEGIN SELECT RAISE(ABORT, 'lesson_event is append-only'); END;
+
 CREATE TABLE IF NOT EXISTS concept (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

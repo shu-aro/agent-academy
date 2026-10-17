@@ -27,6 +27,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from academy.db import apply_schema, connect
+from academy.lesson_api import install_lesson_routes
 from academy.research.store import SnapshotStore
 from academy.research.text import contains_quote
 from academy.runner import MISSION_ID, load_manifest, register_mission
@@ -141,7 +142,9 @@ def _quote_problem(verified: bool, context: dict[str, str] | None) -> str | None
     return "This quote is too short to check on its own."
 
 
-def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str, web_dir: Path | None = None) -> FastAPI:
+def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str,
+               web_dir: Path | None = None, course_dir: Path | None = None,
+               tutor_enabled: bool | None = None) -> FastAPI:
     """Build the local API app for one data directory, mission folder and session token, serving the
     built site from web_dir when it holds an index.html."""
     if not token:
@@ -359,6 +362,10 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str,
             conn.commit()
             row = conn.execute("SELECT * FROM resume_state WHERE id = 1").fetchone()
         return JSONResponse(content=_row(row))
+
+    repository = Path(__file__).resolve().parents[2]
+    install_lesson_routes(app, db_path=db_path, data_dir=data_dir, course_dir=course_dir or repository / "course",
+                          repository=repository, tutor_enabled=tutor_enabled)
 
     if web_dir is not None and (Path(web_dir) / "index.html").is_file():
         site = Path(web_dir).resolve()

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 TABLES: tuple[str, ...] = (
     "concept",
@@ -31,6 +31,7 @@ TABLES: tuple[str, ...] = (
     "user_decision",
     "refresh_run",
     "schema_version",
+    "lesson_event",
 )
 
 APPEND_ONLY: tuple[str, ...] = (
@@ -39,6 +40,7 @@ APPEND_ONLY: tuple[str, ...] = (
     "evidence",
     "source_snapshot",
     "user_decision",
+    "lesson_event",
 )
 
 _SCHEMA_PATH = Path(__file__).with_name("schema.sql")
@@ -58,7 +60,7 @@ def apply_schema(conn: sqlite3.Connection) -> None:
     """Create every table and trigger, then record the schema version once."""
     sql = _SCHEMA_PATH.read_text(encoding="utf-8")
     conn.executescript(sql)
-    row = conn.execute("SELECT COUNT(*) FROM schema_version").fetchone()
+    row = conn.execute("SELECT COUNT(*) FROM schema_version WHERE version = ?", (SCHEMA_VERSION,)).fetchone()
     if row[0] == 0:
         conn.execute("INSERT INTO schema_version(version) VALUES (?)", (SCHEMA_VERSION,))
     conn.commit()
