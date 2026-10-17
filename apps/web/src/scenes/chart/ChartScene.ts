@@ -418,7 +418,7 @@ function createWorld(
 
   // ---------- labels ----------
   const labels: Label[] = [];
-  const here = (n: WorldNode) => `${n.mis.split(' · ')[0] ?? 'This mission'} · you are here`;
+  const here = (n: WorldNode) => `${(n.mis.split(' · ')[0] ?? 'This lesson').replace(/ of \d+$/, '')} · you are here`;
   NODES.forEach(n => {
     const b = document.createElement('button'); b.className = `pl ${n.state}`; b.type = 'button'; b.dataset.id = n.id;
     b.textContent = n.label; if (n.state === 'cur') { const s = document.createElement('small'); s.textContent = here(n); b.appendChild(s); }

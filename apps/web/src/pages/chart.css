@@ -1,13 +1,5 @@
 :root {
-  --vellum: #e4d8b8;
-  --mist: #a0b3a9;
-  --grace: #f2c76a;
-  --grace-hi: #ffebb3;
   --edge: clamp(20px, 3.6vw, 56px);
-  --f-title: "Cinzel", Georgia, serif;
-  --f-text: "EB Garamond", Georgia, serif;
-  --ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .chart-root {
@@ -118,9 +110,10 @@
 .rg small {
   display: block;
   margin-top: 7px;
-  font: 600 9.5px/1 var(--f-title);
-  letter-spacing: 0.32em;
-  color: rgba(160, 179, 169, 0.66);
+  font: 500 12px/1 var(--f-text);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: rgba(160, 179, 169, 0.72);
 }
 
 .rg.home {
@@ -162,13 +155,6 @@
   animation-delay: 1.6s;
 }
 
-.title .k {
-  font: 600 11.5px/1 var(--f-title);
-  letter-spacing: 0.36em;
-  text-transform: uppercase;
-  color: var(--grace);
-}
-
 .title h1 {
   font: 600 clamp(28px, 2.8vw, 40px) / 1 var(--f-title);
   letter-spacing: 0.05em;
@@ -186,7 +172,7 @@
 }
 
 .title p b {
-  font: 600 15px/1 var(--f-title);
+  font: 600 16px/1 var(--f-text);
   color: var(--grace);
 }
 
@@ -194,9 +180,7 @@
   right: var(--edge);
   top: var(--edge);
   animation-delay: 1.8s;
-  font: 600 12px/1 var(--f-title);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font: 500 15px/1 var(--f-text);
   color: var(--mist);
   text-decoration: none;
   padding: 6px 0;
@@ -280,9 +264,7 @@
 .preview {
   all: unset;
   cursor: pointer;
-  font: 600 11.5px/1 var(--f-title);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font: 600 13px/1 var(--f-text);
   color: var(--grace);
   border: 1px solid rgba(242, 199, 106, 0.4);
   padding: 9px 12px;
@@ -340,16 +322,15 @@
 }
 
 .card .eb {
-  font: 600 11px/1 var(--f-title);
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
+  font: 500 14px/1.3 var(--f-text);
   color: var(--mist);
+  margin: -2px 0 14px;
 }
 
 .card h2 {
-  font: 600 32px/1.05 var(--f-title);
-  letter-spacing: 0.03em;
-  margin: 12px 0 12px;
+  font: 600 27px/1.12 var(--f-title);
+  letter-spacing: 0.02em;
+  margin: 4px 0 10px;
   background: linear-gradient(180deg, #fff4d4, #f2c76a 60%, #b88737);
   -webkit-background-clip: text;
   background-clip: text;
@@ -360,9 +341,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font: 600 10.5px/1 var(--f-title);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
+  font: 600 12.5px/1 var(--f-text);
   padding: 7px 10px;
   border: 1px solid rgba(242, 199, 106, 0.45);
   color: var(--grace);
@@ -385,13 +364,13 @@
 }
 
 .card .plain {
-  font: 400 17.5px/1.45 var(--f-text);
+  font: 400 16.5px/1.5 var(--f-text);
   margin: 16px 0 14px;
   color: var(--vellum);
 }
 
 .card .mis {
-  font: italic 400 16.5px/1.35 var(--f-text);
+  font: 500 15px/1.35 var(--f-text);
   color: var(--vellum);
   padding-top: 14px;
   border-top: 1px solid rgba(228, 216, 184, 0.12);
@@ -412,9 +391,7 @@
 }
 
 .card .tracks b {
-  font: 600 11px/1 var(--f-title);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font: 600 13px/1 var(--f-text);
   color: var(--vellum);
   margin-right: 7px;
 }
@@ -424,9 +401,7 @@
   display: block;
   text-align: center;
   cursor: pointer;
-  font: 700 13px/1 var(--f-title);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font: 600 15px/1 var(--f-text);
   padding: 15px 16px;
   color: #170f05;
   background: linear-gradient(180deg, #f7d98c, #ddae4e);

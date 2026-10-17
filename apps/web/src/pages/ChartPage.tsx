@@ -110,6 +110,7 @@ export default function ChartPage() {
     if (scene && id && scene.lightLantern(id)) setKindled(true);
   };
 
+  const previewOn = readFlags().has("preview");
   const place = shown ? data.places.find((p) => p.id === shown) : undefined;
   const card = shown ? data.cards[shown] : undefined;
 
@@ -118,14 +119,13 @@ export default function ChartPage() {
       <div ref={worldRef} />
       <div ref={labelsRef} id="labels" />
       <header className="ui title">
-        <p className="k">The Chart</p>
         <h1>Veilwood</h1>
         <p>
           <b id="tally">{data.lit}</b> of {data.total} lanterns lit
         </p>
       </header>
       <a className="ui back" href="#/">
-        Back to the lantern
+        Back to the Lantern
       </a>
       <div className="ui legend" aria-label="Legend">
         <span><i className="d" />Demonstrated</span>
@@ -135,9 +135,11 @@ export default function ChartPage() {
       </div>
       <div className="ui hints">
         <span>Drag to turn · Scroll to zoom</span>
-        <button className="preview" id="preview" type="button" onClick={preview} disabled={kindled || !currentRef.current}>
-          Preview: light a lantern
-        </button>
+        {previewOn ? (
+          <button className="preview" id="preview" type="button" onClick={preview} disabled={kindled || !currentRef.current}>
+            Preview: light a lantern
+          </button>
+        ) : null}
       </div>
       <aside className={`card${selected ? " open" : ""}`} id="card" aria-live="polite">
         {place && card ? (
@@ -145,22 +147,21 @@ export default function ChartPage() {
             <button className="x" type="button" aria-label="Close" onClick={() => sceneRef.current?.deselect()}>
               ×
             </button>
-            <p className="eb">Rootfall Glade · CS101</p>
-            <h2>{place.label}</h2>
+            <h2>{card.title ?? place.label}</h2>
+            <p className="eb">{card.mis} · Rootfall Glade</p>
             <span className={`chip ${place.state}`}>{STATE_TXT[place.state]}</span>
             <p className="plain">{card.plain}</p>
-            <p className="mis">{card.mis}</p>
             <p className="ev">{card.ev}</p>
             <p className="tracks">
               <span><b>Solo</b>{card.solo}</span>
               <span><b>With agents</b>{card.ag}</span>
             </p>
             {card.go ? (
-              <a className="go" href="#/">{card.go}</a>
+              <a className="go" href={card.href ?? "#/"}>{card.go}</a>
             ) : place.state === "edge" ? (
-              <span className="go" aria-disabled="true">Opens after earlier missions</span>
+              <span className="go" aria-disabled="true">Opens after the lessons before it</span>
             ) : (
-              <a className="go" href="#/chart">Revisit this place</a>
+              <a className="go" href={card.href ?? "#/chart"}>Revisit this lesson</a>
             )}
           </>
         ) : null}

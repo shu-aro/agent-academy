@@ -1,5 +1,5 @@
-// The Chart's places, trails, regions and card text. Mock data with the concept's values until the progress API
-// feeds it; the scene builds the world from it and the page renders each place's card from it.
+// The Chart's places, trails, regions and card text. The scene builds the world from it and the page renders
+// each place's card from it. The lesson engine will feed the states; until then lesson 1 is where you are.
 
 export type PlaceState = "demo" | "prac" | "cur" | "seen" | "edge";
 
@@ -13,12 +13,16 @@ export interface Place {
 }
 
 export interface PlaceCard {
+  /** The lesson's full title; the map label is a short form of it. */
+  title?: string;
   plain: string;
   mis: string;
   ev: string;
   solo: string;
   ag: string;
   go?: string;
+  /** Where the card's button goes. */
+  href?: string;
   /** What the card says once this place's lantern has been lit. */
   afterLit?: { ev: string; go: string };
 }
@@ -46,7 +50,7 @@ export interface ChartData {
 export const STATE_TXT: Record<PlaceState, string> = {
   demo: "Demonstrated",
   prac: "Practised",
-  cur: "In progress",
+  cur: "You're here",
   seen: "Seen",
   edge: "Not reached yet",
 };
@@ -54,50 +58,61 @@ export const STATE_TXT: Record<PlaceState, string> = {
 /** A lantern counts as lit once it's practised or demonstrated. */
 export const isLit = (s: PlaceState): boolean => s === "demo" || s === "prac";
 
+// CS101's trail: the 15 lessons in syllabus order (docs/syllabus.md), plus the optional side quest after lesson 10.
+// Positions are on the parchment chart. Only lesson 1 is lit as "you are here" until the lesson engine says more.
+const LESSONS: { id: string; label: string; title: string; x: number; y: number; can: string }[] = [
+  { id: "cs101-01", label: "Worth a look?", title: "Which updates deserve a look?", x: 112, y: 780, can: "Turn your judgment about six startup updates into a decision a program runs." },
+  { id: "cs101-02", label: "Rules that compete", title: "Rules that compete", x: 214, y: 726, can: "Decide which rule wins when two apply, and code your priority." },
+  { id: "cs101-03", label: "A record", title: "An update is a record", x: 330, y: 772, can: "Keep every field of an update together and add your verdict to it." },
+  { id: "cs101-04", label: "The whole inbox", title: "The whole inbox", x: 372, y: 640, can: "Triage a dozen updates in one run and count the results." },
+  { id: "cs101-05", label: "Headlines", title: "What the headline says", x: 196, y: 646, can: "Pick out funding, hiring and launch news without falling for a trap headline." },
+  { id: "cs101-06", label: "Save your work", title: "Save your work", x: 82, y: 668, can: "Commit, read a diff, and get back to any earlier version." },
+  { id: "cs101-07", label: "Make it reusable", title: "Make it reusable", x: 104, y: 584, can: "Reshape your own Scout into get, judge and report steps." },
+  { id: "cs101-08", label: "Read the crash", title: "Read the crash", x: 268, y: 584, can: "Find a bug from a traceback, and handle errors without hiding them." },
+  { id: "cs101-09", label: "Scout in pieces", title: "Scout in pieces", x: 452, y: 566, can: "Split Scout into modules, with its own environment and pinned tools." },
+  { id: "cs101-10", label: "Prove it", title: "Prove it", x: 604, y: 522, can: "Write checks that would catch your own mistakes." },
+  { id: "cs101-side", label: "Watch an agent", title: "Watch an agent work", x: 540, y: 615, can: "Follow a real agent's trace as it fixes a Scout bug. Optional." },
+  { id: "cs101-11", label: "Records on disk", title: "Records on disk", x: 506, y: 452, can: "Load updates from JSON and CSV, and survive bad rows without losing them." },
+  { id: "cs101-12", label: "Fresh or stale?", title: "Fresh or stale?", x: 398, y: 486, can: "Rank by recency without being fooled by missing dates." },
+  { id: "cs101-13", label: "The digest", title: "A digest worth reading", x: 300, y: 470, can: "Produce a clean digest with sources, sorted your way." },
+  { id: "cs101-14", label: "First fetch", title: "First contact with the web", x: 340, y: 400, can: "Fetch one public page and pull out its title." },
+  { id: "cs101-15", label: "Scout v0", title: "Milestone: Scout v0", x: 566, y: 386, can: "Run Scout on five real founders and use the digest." },
+];
+
+const MAIN = LESSONS.filter((l) => l.id !== "cs101-side");
+
 export const chartData: ChartData = {
-  places: [
-    { id: "run", label: "How programs run", x: 112, y: 780, state: "demo" },
-    { id: "file", label: "Running a file", x: 214, y: 726, state: "demo" },
-    { id: "term", label: "Terminal", x: 82, y: 668, state: "prac" },
-    { id: "git", label: "Git commits", x: 104, y: 584, state: "seen" },
-    { id: "err", label: "Errors & tracebacks", x: 330, y: 772, state: "seen" },
-    { id: "vals", label: "Values & variables", x: 196, y: 646, state: "demo" },
-    { id: "lists", label: "Lists & dicts", x: 268, y: 584, state: "prac" },
-    { id: "cond", label: "Conditions", x: 372, y: 640, state: "prac" },
-    { id: "loops", label: "Loops", x: 452, y: 566, state: "cur" },
-    { id: "funcs", label: "Functions & tests", x: 398, y: 486, state: "seen" },
-    { id: "files", label: "Files & JSON", x: 506, y: 452, state: "seen" },
-    { id: "snap", label: "Comparing snapshots", x: 604, y: 522, state: "edge" },
-    { id: "brief", label: "Building the brief", x: 566, y: 386, state: "edge" },
-  ],
+  places: LESSONS.map((l) => ({ id: l.id, label: l.label, x: l.x, y: l.y, state: l.id === "cs101-01" ? "cur" : "edge" })),
   links: [
-    ["run", "file"], ["file", "term"], ["term", "git"], ["file", "err"], ["file", "vals"], ["vals", "lists"],
-    ["lists", "cond"], ["cond", "loops"], ["loops", "funcs"], ["funcs", "files"], ["files", "snap"], ["files", "brief"],
+    ...MAIN.slice(1).map((l, i) => [MAIN[i]!.id, l.id] as [string, string]),
+    ["cs101-10", "cs101-side"],
   ],
   regions: [
-    { name: "Rootfall Glade", sub: "CS101 · How software works", world: { x: -15, z: 27 }, cls: "home", y: 0.6 },
-    { name: "The Riverwild", sub: "CS102 · Uncharted", chart: [870, 650], y: 3.6 },
-    { name: "Glasswood", sub: "CS201 · Uncharted", chart: [190, 330], y: 4.4 },
-    { name: "Ironbark Ridge", sub: "CS202 · Uncharted", chart: [720, 330], y: 12 },
-    { name: "Whispering Grove", sub: "AI301 · Uncharted", chart: [900, 470], y: 4 },
-    { name: "The Great Tree", sub: "AI401 · Where this road ends", chart: [530, 126], cls: "tree", y: 25.5 },
+    { name: "Rootfall Glade", sub: "CS101 · Scout", world: { x: -15, z: 27 }, cls: "home", y: 0.6 },
+    { name: "The Riverwild", sub: "CS102 · Study assistant", chart: [870, 650], y: 3.6 },
+    { name: "Glasswood", sub: "CS201 · Club assistant", chart: [190, 330], y: 4.4 },
+    { name: "Ironbark Ridge", sub: "CS202 · Ghost", chart: [720, 330], y: 12 },
+    { name: "Whispering Grove", sub: "AI301 · Continue", chart: [900, 470], y: 4 },
+    { name: "The Great Tree", sub: "AI401 · VAR · where this road ends", chart: [530, 126], cls: "tree", y: 25.5 },
   ],
-  cards: {
-    run: { plain: "A program is a list of instructions the computer follows, top to bottom.", mis: "Mission 0 · The first brief", ev: "Explained twice, three days apart · solo", solo: "Demonstrated", ag: "Not yet" },
-    file: { plain: "You run a Python file from the terminal. Its output, or its error, appears right there.", mis: "Mission 1a · First light", ev: "Ran a brand-new file without help · 16 Oct", solo: "Demonstrated", ag: "Not yet" },
-    term: { plain: "The terminal is where you type commands instead of clicking.", mis: "Mission 1a · First light", ev: "Moved around and ran files · 1 hint", solo: "Practised", ag: "Not yet" },
-    git: { plain: "A commit is a saved snapshot of your code, with a note about what changed.", mis: "Mission 1a · First light", ev: "First commit, made with help", solo: "Seen", ag: "Not yet" },
-    err: { plain: "A traceback says what went wrong and on which line. Read it from the bottom up.", mis: "Mission 1a · First light", ev: "Read one traceback · 1 hint", solo: "Seen", ag: "Not yet" },
-    vals: { plain: "A variable is a name that points to a value, like company = \"HeyClicky\".", mis: "Mission 1 · Write down what we know", ev: "Fresh founder record, no help · 16 Oct", solo: "Demonstrated", ag: "Not yet" },
-    lists: { plain: "A list keeps things in order. A dict stores values under names.", mis: "Mission 1 · Write down what we know", ev: "5 of 5 checks · 2 hints · fresh task opens 18 Oct", solo: "Practised", ag: "Not yet" },
-    cond: { plain: "A condition lets a program choose: if something is true, do this; otherwise, that.", mis: "Mission 2 · The missing source", ev: "4 of 4 checks, solo · fresh task opens 18 Oct", solo: "Practised", ag: "Not yet" },
-    loops: { plain: "A loop repeats the same steps for every item in a collection. Here: every Farza note.", mis: "Mission 3 · Sorting the evidence", ev: "5 of 7 checks · 2 hints · Thu 16 Oct", solo: "In progress", ag: "Not yet", go: "Continue mission 3",
-      afterLit: { ev: "7 of 7 checks · just now", go: "Continue to mission 4" } },
-    funcs: { plain: "A function is a named, reusable step. A test checks it gives the right answer.", mis: "Mission 4 · Does the link hold?", ev: "Opens after loops", solo: "Seen", ag: "Not yet" },
-    files: { plain: "JSON is plain text for saving data, so a program can load it again later.", mis: "Mission 5 · Keep it safe", ev: "Ahead of you", solo: "Seen", ag: "Not yet" },
-    snap: { plain: "Compare two saved copies of a page and report what’s new.", mis: "Mission 6 · What changed?", ev: "Still in fog", solo: "Not reached", ag: "Not yet" },
-    brief: { plain: "Wire your own functions into the brief you read every week.", mis: "Mission 7 · Put the brief together", ev: "Still in fog · your first agent-assisted build", solo: "Not reached", ag: "Not yet" },
-  },
-  lit: 6,
-  total: 25,
+  cards: Object.fromEntries(
+    LESSONS.map((l) => {
+      const n = l.id === "cs101-side" ? "Side quest, after lesson 10" : `Lesson ${Number(l.id.slice(-2))} of 15`;
+      const current = l.id === "cs101-01";
+      return [
+        l.id,
+        {
+          title: l.title,
+          plain: l.can,
+          mis: n,
+          ev: current ? "You're here. Nothing done yet." : "Still in the fog.",
+          solo: current ? "Not started" : "Not reached",
+          ag: "Not yet",
+          ...(current ? { go: "Begin lesson 1", href: "#/lesson/cs101-01" } : {}),
+        },
+      ];
+    }),
+  ),
+  lit: 0,
+  total: 15,
 };

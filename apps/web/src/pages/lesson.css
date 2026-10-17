@@ -1,0 +1,37 @@
+.lesson-hold {
+  min-height: 100%;
+  display: grid;
+  place-content: center;
+  gap: 14px;
+  padding: 40px;
+  text-align: center;
+  background: radial-gradient(900px 600px at 50% 40%, #0b1c19, #030605 70%);
+  font: 400 17px/1.5 var(--f-text);
+  color: var(--vellum-2);
+}
+
+.lesson-hold .where {
+  font: 600 13px/1 var(--f-title);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--grace);
+}
+
+.lesson-hold h1 {
+  font: 600 44px/1 var(--f-title);
+  letter-spacing: 0.03em;
+  color: var(--vellum);
+}
+
+.lesson-hold a {
+  justify-self: center;
+  margin-top: 10px;
+  color: var(--grace);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.lesson-hold a:focus-visible {
+  outline: 1.5px solid var(--grace);
+  outline-offset: 4px;
+}

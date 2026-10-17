@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
 import { LanternScene } from "../scenes/lantern/LanternScene";
 import { lantern } from "../data/lantern";
+import { useCurrentLesson } from "../data/lessons";
 import "./lantern.css";
 
 /** True when an audit asked for a still frame, in the real query or in the one inside the hash. */
@@ -16,8 +17,11 @@ export default function LanternPage() {
   const sceneRef = useRef<LanternScene | null>(null);
   const leavingRef = useRef(false);
   const navigate = useNavigate();
+  const current = useCurrentLesson();
+  const lessonRef = useRef(current.id);
+  lessonRef.current = current.id;
 
-  // Continue: push into the scene, hold, then ease back, as in the concept. Ignored while it runs.
+  // Continue: push into the scene and travel into the current lesson. Ignored while it runs.
   const go = useCallback(() => {
     const container = containerRef.current;
     const scene = sceneRef.current;
@@ -25,10 +29,10 @@ export default function LanternPage() {
     leavingRef.current = true;
     container.classList.add("leaving");
     void scene.continueTransition().then(() => {
-      container.classList.remove("leaving");
       leavingRef.current = false;
+      navigate(`/lesson/${lessonRef.current}`);
     });
-  }, []);
+  }, [navigate]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -64,16 +68,18 @@ export default function LanternPage() {
   }, [go, navigate]);
 
   const title = lantern.place;
-  const demonstrated = lantern.demonstratedCount;
-  const lit = lantern.litCount;
-  const total = lantern.totalCount;
+  const nextLine =
+    current.step > 0
+      ? `Step ${current.step + 1} of ${current.stepCount}, where you left off.`
+      : current.number === 1
+        ? "Six startup updates, and your call on which deserve a look."
+        : "Start from the top.";
 
   return (
     <div ref={containerRef} className="lantern-root">
       <canvas ref={canvasRef} id="scene" aria-hidden="true" />
       <div className="shade" aria-hidden="true" />
       <main className="rest" aria-labelledby="place">
-        <p className="eyebrow">{lantern.eyebrow}</p>
         <h1 className="place" id="place" aria-label={title}>
           {[...title].map((c, i) =>
             c === " " ? (
@@ -94,38 +100,35 @@ export default function LanternPage() {
           <span className="row">
             <span className="gem" aria-hidden="true" />
             <span className="label">{lantern.continueLabel}</span>
+            <kbd aria-hidden="true">Enter</kbd>
           </span>
-          <span className="mission">{lantern.mission}</span>
-          <span className="next">{lantern.nextStep}</span>
+          <span className="mission">
+            Lesson {current.number} · {current.title}
+          </span>
+          <span className="next">{nextLine}</span>
         </button>
         <nav className="paths" aria-label="Elsewhere">
-          {lantern.paths.map((p) => (
-            <a key={p.label} href={p.href}>
-              {p.label}
-              {"badge" in p && p.badge ? <sup>{p.badge}</sup> : null}
-            </a>
-          ))}
+          <a href="#/chart">
+            {lantern.chartLabel}
+            <kbd aria-hidden="true">C</kbd>
+          </a>
         </nav>
       </main>
-      <footer className="lit" aria-label={`${lit} of ${total} lanterns lit`}>
+      <footer className="lit" aria-label={`${current.done} of ${current.total} lessons done in ${title}`}>
         <div className="dots" id="dots" aria-hidden="true">
-          {Array.from({ length: total }, (_, i) => {
-            const on = i < lit;
-            const cls = on ? (i < demonstrated ? "on demo" : "on") : "";
-            return <i key={i} className={cls} style={on ? ({ "--i": i } as CSSProperties) : undefined} />;
+          {Array.from({ length: current.total }, (_, i) => {
+            const cls = i < current.done ? "on" : i === current.done ? "here" : "";
+            return <i key={i} className={cls} style={i < current.done ? ({ "--i": i } as CSSProperties) : undefined} />;
           })}
         </div>
         <p>
-          <b>{lit}</b> of {total} lanterns lit
+          <b>{current.done}</b> of {current.total} lessons
         </p>
       </footer>
-      <p className="hint" aria-hidden="true">
-        {lantern.hint}
-      </p>
       <div className="travel" aria-live="polite">
         <p>
-          {lantern.travelTitle}
-          <em>{lantern.travelEm}</em>
+          Lesson {current.number}
+          <em>{current.title}</em>
         </p>
       </div>
       <div className="blackout" aria-hidden="true" />

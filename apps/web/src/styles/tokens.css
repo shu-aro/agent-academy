@@ -1,13 +1,20 @@
 :root {
   --vellum: #e4d8b8;
+  --vellum-2: rgba(228, 216, 184, 0.76);
   --mist: #a0b3a9;
+  --mist-2: rgba(160, 179, 169, 0.6);
+  --mist-3: rgba(160, 179, 169, 0.32);
   --grace: #f2c76a;
   --grace-hi: #ffebb3;
-  --ember: #c0502e;
+  --ember: #da8f3a;
+  --moss: #a9c79a;
+  --blood: #d0674f;
   --night: #020505;
+  --line: #1d3431;
+  /* Cinzel is scenery: place names, region names, the kindle banner. Everything read day to day is Mona Sans. */
   --f-title: "Cinzel", Georgia, serif;
-  --f-text: "EB Garamond", Georgia, serif;
-  --f-code: "DM Mono", ui-monospace, monospace;
+  --f-text: "Mona Sans Variable", "Mona Sans", system-ui, -apple-system, sans-serif;
+  --f-code: "Monaspace Neon", ui-monospace, Menlo, monospace;
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --out: cubic-bezier(0.16, 1, 0.3, 1);
 }

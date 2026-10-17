@@ -1,21 +1,4 @@
-@import "@fontsource/cinzel/400.css";
-@import "@fontsource/cinzel/500.css";
-@import "@fontsource/cinzel/600.css";
-@import "@fontsource/cinzel/700.css";
-@import "@fontsource/eb-garamond/400.css";
-@import "@fontsource/eb-garamond/500.css";
-@import "@fontsource/eb-garamond/400-italic.css";
-@import "@fontsource/eb-garamond/500-italic.css";
-
 :root {
-  --vellum: #E4D8B8;
-  --mist: #A0B3A9;
-  --grace: #F2C76A;
-  --grace-hi: #FFEBB3;
-  --f-title: "Cinzel", Georgia, serif;
-  --f-text: "EB Garamond", Georgia, serif;
-  --ease: cubic-bezier(.4, 0, .2, 1);
-  --out: cubic-bezier(.16, 1, .3, 1);
   --left: clamp(28px, 7vw, 124px);
 }
 
@@ -74,15 +57,6 @@
   bottom: clamp(76px, 14vh, 150px);
   width: min(560px, 86vw);
   z-index: 2;
-}
-
-.lantern-root .eyebrow {
-  font: 600 12px/1 var(--f-title);
-  letter-spacing: 0.36em;
-  text-transform: uppercase;
-  color: var(--grace);
-  opacity: 0;
-  animation: lantern-fadeUp 1s var(--out) 0.7s forwards;
 }
 
 .lantern-root .place {
@@ -185,8 +159,8 @@
 }
 
 .lantern-root .continue .label {
-  font: 600 30px/1 var(--f-title);
-  letter-spacing: 0.12em;
+  font: 600 30px/1 var(--f-text);
+  letter-spacing: -0.01em;
   background: linear-gradient(
     105deg,
     #E9DDBD 0%,
@@ -215,15 +189,40 @@
 
 .lantern-root .continue .mission {
   display: block;
-  margin: 12px 0 0 26px;
-  font: italic 400 19px / 1.3 var(--f-text);
+  margin: 14px 0 0 26px;
+  font: 500 18px / 1.35 var(--f-text);
   color: var(--vellum);
+}
+
+.lantern-root kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid rgba(160, 179, 169, 0.38);
+  border-radius: 5px;
+  font: 500 11px/1 var(--f-text);
+  letter-spacing: 0.02em;
+  color: var(--mist);
+  background: rgba(2, 5, 5, 0.35);
+}
+
+.lantern-root .continue kbd {
+  margin-left: 6px;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease);
+}
+
+.lantern-root .continue:hover kbd,
+.lantern-root .continue:focus-visible kbd {
+  opacity: 1;
 }
 
 .lantern-root .continue .next {
   display: block;
   margin: 6px 0 0 26px;
-  font: 400 16.5px / 1.4 var(--f-text);
+  font: 400 15.5px / 1.45 var(--f-text);
   color: var(--mist);
 }
 
@@ -253,16 +252,17 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px 30px;
-  margin: 34px 0 0 26px;
+  margin: 30px 0 0 26px;
   opacity: 0;
   animation: lantern-fadeUp 1s var(--out) 2.7s forwards;
 }
 
 .lantern-root .paths a {
   position: relative;
-  font: 600 12.5px/1 var(--f-title);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 15px/1 var(--f-text);
   color: var(--mist);
   text-decoration: none;
   padding: 6px 0;
@@ -362,27 +362,25 @@
 }
 
 .lantern-root .lit p {
-  font: 400 15px / 1 var(--f-text);
+  font: 400 14px / 1 var(--f-text);
   color: var(--mist);
 }
 
 .lantern-root .lit b {
-  font: 600 14px / 1 var(--f-title);
+  font: 600 14px / 1 var(--f-text);
   color: var(--grace);
-  letter-spacing: 0.04em;
 }
 
-.lantern-root .hint {
-  position: fixed;
-  right: var(--left);
-  bottom: 30px;
-  font: 600 11px / 1 var(--f-title);
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
-  color: var(--vellum);
-  z-index: 2;
-  opacity: 0;
-  animation: lantern-breathe 3.4s ease-in-out 4s infinite;
+.lantern-root .dots i.here {
+  background: rgba(242, 199, 106, 0.5);
+  animation: lantern-here 2.6s ease-in-out 3.2s infinite;
+}
+
+@keyframes lantern-here {
+  50% {
+    background: var(--grace);
+    box-shadow: 0 0 10px var(--grace);
+  }
 }
 
 @keyframes lantern-breathe {
@@ -440,8 +438,7 @@
 }
 
 .lantern-root.leaving .rest,
-.lantern-root.leaving .lit,
-.lantern-root.leaving .hint {
+.lantern-root.leaving .lit {
   opacity: 0 !important;
   transition: opacity 0.5s var(--ease);
   animation: none;
@@ -459,12 +456,6 @@
 @keyframes lantern-lift {
   to {
     opacity: 0;
-  }
-}
-
-@media (max-width: 900px) {
-  .lantern-root .hint {
-    display: none;
   }
 }
 
@@ -491,9 +482,6 @@
   .lantern-root #scene {
     transform: none;
   }
-  .lantern-root .hint {
-    opacity: 0.6;
-  }
 }
 
 .lantern-root.still *,
@@ -507,10 +495,6 @@
 
 .lantern-root.still #scene {
   transform: none;
-}
-
-.lantern-root.still .hint {
-  opacity: 0.6;
 }
 
 .lantern-root.still .blackout {
