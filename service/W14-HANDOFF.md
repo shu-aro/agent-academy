@@ -21,10 +21,8 @@ Acceptance:
 - Fake-Claude tests verify partial streaming, fallback, native CLI flags, credential removal, session resume, 409 exclusion, timeout, iterator close and HTTP cancellation. No real Claude call was made.
 - Schema version 2 preserves existing records and rejects lesson-event UPDATE/DELETE. All original 99 tests still pass.
 
-Launcher requirement: live tutoring defaults off. After confirming Claude extra usage is disabled, set
-`ACADEMY_TUTOR_BILLING_CONFIRMED=1` in the service environment. This flag is an operator acknowledgment, not a
-programmatic billing check. Until then `/api/tutor` returns 503; the other lesson operations remain available.
-The launcher must not enable this automatically without that confirmation.
+Tutor switch: on by default (Claude's audit, per Shubhra's 16 Oct decision to manage extra usage himself);
+`ACADEMY_TUTOR=off` returns 503 from `/api/tutor` and leaves the other lesson operations available.
 
 Native Claude behavior is covered through the fake executable, not a live subscription call. The sandbox remains
 the contract's macOS-only, read-permissive profile. Comparison results retain `passed: false` on disagreement;

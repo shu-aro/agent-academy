@@ -75,11 +75,25 @@ def events(text: str) -> list[tuple[str, dict]]:
     return result
 
 
-def test_tutor_billing_gate_and_auth(workspace: SimpleNamespace) -> None:
-    """A default app never launches the installed real CLI without billing confirmation."""
+def test_tutor_switch_and_auth(workspace: SimpleNamespace) -> None:
+    """A switched-off tutor answers 503 without launching anything, and the route still needs the token."""
     response = workspace.client.post("/api/tutor", json=TURN)
-    assert response.status_code == 503 and "extra usage" in response.json()["error"]
+    assert response.status_code == 503 and "switched off" in response.json()["error"]
     assert workspace.client.post("/api/tutor", json=TURN, headers={"X-Academy-Token": ""}).status_code == 401
+
+
+def test_tutor_is_on_by_default_and_off_by_switch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """No billing gate (his 16 Oct decision): on unless ACADEMY_TUTOR=off. Nothing is launched here."""
+    from academy.api import create_app
+
+    def tutor_enabled() -> bool:
+        app = create_app(db_path=tmp_path / "t.sqlite", data_dir=tmp_path, missions_dir=tmp_path, token="t")
+        return app.state.tutor.enabled
+
+    monkeypatch.delenv("ACADEMY_TUTOR", raising=False)
+    assert tutor_enabled() is True
+    monkeypatch.setenv("ACADEMY_TUTOR", "off")
+    assert tutor_enabled() is False
 
 
 def test_tutor_partial_stream_context_flags_and_ledger(workspace: SimpleNamespace, fake_claude: SimpleNamespace,

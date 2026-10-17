@@ -5,7 +5,9 @@ set -u
 ROOT="${0:A:h:h}"
 DATA="$HOME/Library/Application Support/Academy"
 URL="http://127.0.0.1:8765"
-export PATH="/opt/homebrew/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+# The same PATH his Terminal has, so the app runs the same python3 he does; a fixed list if that fails.
+LOGIN_PATH=$(/bin/zsh -lc 'printf %s "$PATH"' 2>/dev/null)
+export PATH="${LOGIN_PATH:-/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin}:$HOME/.local/bin:/opt/homebrew/bin"
 mkdir -p "$DATA" && chmod 700 "$DATA"
 LOG="$DATA/server.log"
 HEAD=$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)

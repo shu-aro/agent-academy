@@ -60,7 +60,9 @@ def install_lesson_routes(app: FastAPI, *, db_path: Path, data_dir: Path, course
                           repository: Path, tutor_enabled: bool | None = None) -> None:
     """Register routes before the SPA catch-all and expose the engine for local integration tests."""
     engine = LessonEngine(db_path=db_path, course_dir=course_dir, repository=repository)
-    enabled = tutor_enabled if tutor_enabled is not None else os.environ.get("ACADEMY_TUTOR_BILLING_CONFIRMED") == "1"
+    # On by default: Shubhra decided (16 Oct) that he pauses Claude extra usage himself, so the academy builds no billing
+    # gate. ACADEMY_TUTOR=off turns the tutor off.
+    enabled = tutor_enabled if tutor_enabled is not None else os.environ.get("ACADEMY_TUTOR", "on").lower() != "off"
     tutor = Tutor(engine, data_dir, enabled=enabled)
     app.state.lesson_engine, app.state.tutor = engine, tutor
 

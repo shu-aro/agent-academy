@@ -56,10 +56,9 @@ class Tutor:
         self.cleanups: set[asyncio.Task] = set()
 
     def acquire(self) -> Lease:
-        """Refuse live calls until the zero-spend billing prerequisite is confirmed."""
+        """Refuse live calls while the tutor is switched off, and run one call at a time."""
         if not self.enabled:
-            raise LessonError(503, "Tutor is disabled until Claude extra usage is confirmed off. "
-                              "Then set ACADEMY_TUTOR_BILLING_CONFIRMED=1 and restart the service.")
+            raise LessonError(503, "The tutor is switched off (ACADEMY_TUTOR=off).")
         if not self.lock.acquire(blocking=False):
             raise LessonError(409, "the tutor is already answering")
         return Lease(self.lock)
