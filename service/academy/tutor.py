@@ -5,6 +5,7 @@ import asyncio
 import json
 import os
 import re
+import secrets
 import shutil
 import threading
 from collections.abc import AsyncIterator
@@ -88,7 +89,12 @@ class Tutor:
             if session_id not in sessions:
                 raise LessonError(422, "session_id must come from this lesson's tutor")
         current = lesson.steps[step]
-        zone = "hands" if any(b.get("zone") == "hands" for b in current["blocks"]) else "guided"
+        # A no-AI task stays no-AI through the debugging after it, until his graded checks pass.
+        hands_from = [i for i, s in enumerate(lesson.steps) if any(b.get("zone") == "hands" for b in s["blocks"])]
+        state = self.engine.state(lid)
+        last = state["last_check"] or {"results": []}
+        passed = bool(last["results"]) and all(r["passed"] for r in last["results"] if r["role"] == "graded")
+        zone = "hands" if any(h <= step for h in hands_from) and not passed else "guided"
         rendered = []
         for block in current["blocks"]:
             text = next((block[k] for k in ("text", "code", "prompt") if k in block), None)
@@ -111,9 +117,68 @@ class Tutor:
             "lesson_title": lesson.manifest["title"], "step_title": current["title"],
             "step": step, "zone": zone, "holds_hands_task": zone == "hands",
             "step_text": "\n\n".join(rendered), "current_files": files,
-            "last_run": run, "last_check": self.engine.state(lid)["last_check"], "question": question,
+            "his_decisions": self.engine.check_state(lid),
+            "recent_conversation": self.history(lid, limit=4),
+            "last_run": run, "last_check": state["last_check"], "question": question,
         }
         return json.dumps(context, ensure_ascii=False), zone
+
+    def history(self, lid: str, limit: int = 30) -> list[dict]:
+        """His recent questions in this lesson and who answered them."""
+        with self.engine.db() as conn:
+            rows = conn.execute("SELECT value_json FROM lesson_event WHERE lesson_id=? AND kind='tutor' ORDER BY id DESC LIMIT ?",
+                                (lid, limit)).fetchall()
+        out = []
+        for row in reversed(rows):
+            v = json.loads(row[0])
+            out.append({"step": v.get("step"), "question": v.get("question", ""), "answer": v.get("answer", ""),
+                        "tutor": v.get("tutor", "claude"), "error": v.get("error")})
+        return out
+
+    @staticmethod
+    def codex_binary() -> str | None:
+        found = shutil.which("codex")
+        local = Path.home() / ".local/bin/codex"
+        return found or (str(local) if local.is_file() and os.access(local, os.X_OK) else None)
+
+    async def codex_answer(self, prompt: str, zone: str) -> str:
+        """Codex in its locked tutor mode: read-only, no shell, his ChatGPT sign-in only (API keys stripped)."""
+        binary = self.codex_binary()
+        if binary is None:
+            raise LessonError(503, "Codex isn't installed either.")
+        reject_symlinks(self.directory)
+        self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        out = self.directory / f"codex-{secrets.token_hex(6)}.txt"
+        argv = [binary, "exec", "--sandbox", "read-only", "--disable", "shell_tool", "--ignore-user-config",
+                "--ignore-rules", "--skip-git-repo-check", "-c", "model_reasoning_effort=low", "-o", str(out),
+                RULES + f"\nThe current step's zone is {zone}.\n\nThe lesson context and his question, as JSON:\n{prompt}"]
+        env = {k: v for k, v in os.environ.items()
+               if not k.startswith(("ANTHROPIC_", "CLAUDE_CODE_USE_", "OPENAI_", "CODEX_API", "AZURE_OPENAI"))}
+        process = await asyncio.create_subprocess_exec(
+            *argv, cwd=self.directory, env=env, stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.PIPE, start_new_session=True)
+        tail = bytearray()
+        drain = asyncio.create_task(self._drain(process.stderr, tail))
+        try:
+            async with asyncio.timeout(TUTOR_TIMEOUT):
+                await process.wait()
+        except TimeoutError as exc:
+            stop_group(process.pid)
+            raise LessonError(504, "Codex took too long to answer.") from exc
+        finally:
+            await asyncio.gather(drain, return_exceptions=True)
+        try:
+            text = out.read_text(encoding="utf-8").strip() if out.is_file() else ""
+        finally:
+            out.unlink(missing_ok=True)
+        if process.returncode != 0 or not text:
+            seen = tail.decode("utf-8", errors="ignore").lower()
+            if "limit" in seen or "429" in seen:
+                raise LessonError(502, "Codex has hit your ChatGPT plan's limit too, so the tutor is resting until one resets.")
+            if "login" in seen or "log in" in seen or "auth" in seen:
+                raise LessonError(502, "Codex isn't signed in. Run codex in Terminal once and sign in.")
+            raise LessonError(502, "Codex couldn't answer either. Try again in a moment.")
+        return text[:ANSWER_LIMIT]
 
     def command(self, prompt: str, session_id: str | None, zone: str) -> tuple[list[str], dict[str, str]]:
         """Build the proved CLI invocation in a private, content-free working folder."""
@@ -219,7 +284,23 @@ class Tutor:
                 stop_group(process.pid)
                 stopped = True
             error = str(exc) if isinstance(exc, LessonError) else "The tutor process could not complete the request."
-            yield sse("error", {"message": error})
+            if not pieces and self.codex_binary():
+                # Claude Code couldn't answer and hadn't started to: Codex takes this question, same context and rules.
+                yield sse("who", {"tutor": "Codex", "why": error})
+                try:
+                    text = await self.codex_answer(prompt, zone)
+                except LessonError as fallback:
+                    error = f"{error} {fallback}"
+                    yield sse("error", {"message": error})
+                else:
+                    pieces.append(text)
+                    yield sse("delta", {"text": text})
+                    self.engine.append(lid, "tutor", {"step": step, "zone": zone, "question": question, "answer": text,
+                                                     "session_id": session_id, "tutor": "codex", "claude_error": error})
+                    error = None
+                    yield sse("done", {"session_id": session_id})
+            else:
+                yield sse("error", {"message": error})
         except (asyncio.CancelledError, GeneratorExit):
             error = "client disconnected"
             raise

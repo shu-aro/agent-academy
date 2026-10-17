@@ -153,6 +153,12 @@ def install_lesson_routes(app: FastAPI, *, db_path: Path, data_dir: Path, course
         report["markdown"] = render_markdown(report)
         return report
 
+    @app.get("/api/lessons/{lid}/tutor")
+    def tutor_history(lid: str) -> list[dict]:
+        """His recent tutor conversation in this lesson, so the chat survives a reload."""
+        engine.lesson(lid)
+        return tutor.history(lid)
+
     @app.post("/api/tutor")
     async def tutor_turn(body: TutorBody) -> StreamingResponse:
         """Reserve the tutor slot before starting a streaming response."""

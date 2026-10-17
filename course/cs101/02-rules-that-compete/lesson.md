@@ -10,7 +10,7 @@ stages: [R]
 ## Two signals, pulling apart
 
 Same news, two copies. Update 1 is the original, two days old. Update 5 is a repost of it from three weeks ago,
-and it has a source too. Your first rule looked at one signal, so it treated them the same.
+and it has a source too. If your first rule only checked for a source, it treated them the same.
 
 ```cards fixtures/conflict.json
 ```
@@ -22,7 +22,8 @@ Real calls weigh several signals, and sometimes they pull in opposite directions
 ## Your policy
 
 For each kind of update, pick what Scout should say. There's a third verdict now: **Needs a source**, for news
-worth chasing that nobody has backed up yet. Then set how old is too old.
+worth chasing that nobody has backed up yet. Then decide whether old news gets skipped, and past how many days.
+Leave the box unticked and age never matters.
 
 ```policy fixtures/updates.json save=policy rows=has_source cols=is_repost verdicts="Worth a look|Needs a source|Skip for now" fresh=days_ago
 ```

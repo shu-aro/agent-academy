@@ -245,3 +245,40 @@ def test_a_usage_limit_is_named_plainly() -> None:
     assert "usage limit is reached" in quiet and "secret path" not in quiet
     assert "could not finish" in explain_failure("", "private diagnostic")
     assert "private diagnostic" not in explain_failure("", "private diagnostic")
+
+
+
+FAKE_CODEX = r"""
+import json, os, sys
+args = sys.argv[1:]
+out = args[args.index("-o") + 1]
+open(os.environ["FAKE_CODEX_LOG"], "w").write(json.dumps({"args": args, "openai_key": "OPENAI_API_KEY" in os.environ}))
+open(out, "w").write("Codex here: `=` stores a value; `==` compares two values.")
+"""
+
+
+def test_codex_answers_when_claude_cannot(workspace: SimpleNamespace, fake_claude: SimpleNamespace, tmp_path: Path,
+                                          monkeypatch: pytest.MonkeyPatch) -> None:
+    """Claude fails before answering, so Codex takes the same question, locked read-only, with API keys stripped."""
+    from academy.tutor import Tutor
+
+    codex = tmp_path / "fake-codex"
+    codex.write_text(f"#!{sys.executable}\n" + FAKE_CODEX)
+    codex.chmod(0o755)
+    log = tmp_path / "codex-call.txt"
+    monkeypatch.setenv("FAKE_CODEX_LOG", str(log))
+    monkeypatch.setenv("OPENAI_API_KEY", "test-placeholder-never-a-key")
+    monkeypatch.setattr(Tutor, "codex_binary", staticmethod(lambda: str(codex)))
+    monkeypatch.setenv("FAKE_CLAUDE_MODE", "fail")
+    reply = workspace.client.post("/api/tutor", json=TURN)
+    seen = events(reply.text)
+    assert seen[0] == ("who", {"tutor": "Codex", "why": seen[0][1]["why"]})
+    assert ("delta", {"text": "Codex here: `=` stores a value; `==` compares two values."}) in seen
+    assert seen[-1][0] == "done"
+    call = json.loads(log.read_text())
+    args = call["args"]
+    assert args[:5] == ["exec", "--sandbox", "read-only", "--disable", "shell_tool"]
+    assert call["openai_key"] is False, "an API key would let Codex bill; it must be stripped"
+    assert "What is a boolean?" in args[-1] and "never write code that solves the task" in args[-1]
+    history = workspace.client.get("/api/lessons/cs101-01/tutor").json()
+    assert history[-1]["tutor"] == "codex" and history[-1]["question"] == "What is a boolean?"

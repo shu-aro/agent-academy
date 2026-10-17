@@ -33,10 +33,23 @@ def values_for(update: dict) -> str:
     return "".join(line + "\n" for line in lines)
 
 
+
+def whole_file_runs(text: str) -> None:
+    """His saved file must run as he wrote it. Scout only trusts a rule that lives in code that runs."""
+    done = subprocess.run([sys.executable, "-c", text], capture_output=True, text=True, timeout=10, cwd=ROOT)
+    if done.returncode != 0:
+        error = done.stderr.strip().splitlines()
+        where = re.findall(r'File "<string>", line (\d+)', done.stderr)
+        at = f" (line {where[-1]})" if where else ""
+        raise AssertionError(f"scout.py doesn't run as you saved it{at}: {error[-1] if error else 'no error message'}. "
+                             "Fix that first; Scout only trusts code that runs.")
+
+
 def his_rule() -> tuple[int, str]:
     """The number of lines above the marker, and everything he wrote below it."""
     text = (ROOT / "scout.py").read_text(encoding="utf-8")
     assert MARKER in text, f"Scout looks for the line '{MARKER}' in scout.py. Put it back, above your rule."
+    whole_file_runs(text)
     above, rule = text.split(MARKER, 1)
     assert rule.strip(), "There's nothing below the line yet. Your if/else goes under it."
     return above.count("\n"), rule

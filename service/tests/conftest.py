@@ -17,7 +17,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.fixture
 def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[SimpleNamespace]:
-    """Use a disposable HOME outside OS temp roots, as the production sandbox requires."""
+    """Use a disposable HOME outside OS temp roots, as the production sandbox requires. Tests never reach a real
+    model: the Codex fallback is off unless a test installs a fake Codex."""
+    from academy.tutor import Tutor
+
+    monkeypatch.setattr(Tutor, "codex_binary", staticmethod(lambda: None))
     home = Path.home() / (".academy-w14-test-" + uuid.uuid4().hex)
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))

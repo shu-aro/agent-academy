@@ -159,9 +159,11 @@ export default function LessonPage() {
   // reply never undoes a newer pick. A failed write says so and re-syncs from the server.
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const pendingWrites = useRef(0);
+  const writeSeq = useRef(0);
   const put = useCallback(
     (body: { step?: number; answers?: Record<string, unknown> }): Promise<void> => {
       pendingWrites.current += 1;
+      writeSeq.current += 1;
       const job = queue.current.then(() => api<LessonState>(`/api/lessons/${id}/state`, { method: "PUT", body: JSON.stringify(body) }));
       queue.current = job.catch(() => undefined);
       return job.then(
@@ -173,7 +175,11 @@ export default function LessonPage() {
         (e: unknown) => {
           pendingWrites.current -= 1;
           setSaveError(e instanceof Error ? e.message : "Couldn't save that.");
-          api<LessonState>(`/api/lessons/${id}/state`).then((s) => pendingWrites.current === 0 && setState(s)).catch(() => undefined);
+          // Re-sync, unless a newer write started meanwhile: its reply is fresher than this one.
+          const seen = writeSeq.current;
+          api<LessonState>(`/api/lessons/${id}/state`)
+            .then((s) => pendingWrites.current === 0 && writeSeq.current === seen && setState(s))
+            .catch(() => undefined);
           throw e;
         },
       );
@@ -209,9 +215,16 @@ export default function LessonPage() {
   })();
 
   const goTo = useCallback(
-    (i: number) => {
+    async (i: number) => {
       if (!lesson || i < 0 || i >= lesson.steps.length || i === step) return;
       if (i > step && blocked) return;
+      // Never leave with an unsaved edit: wait for it, and stay if it can't be saved.
+      try {
+        await flushEdits.current();
+      } catch (e) {
+        setSaveError(e instanceof Error ? e.message : "Your file couldn't be saved.");
+        return;
+      }
       const card = document.querySelector<HTMLElement>('.stage .ucard[data-n="1"]');
       morph.current = card ? (card.cloneNode(true) as HTMLElement) : null;
       if (morph.current && card) {
@@ -323,8 +336,8 @@ export default function LessonPage() {
         return;
       }
       if (typing(e.target) || mod || e.altKey) return;
-      if (e.key === "ArrowRight") goTo(step + 1);
-      if (e.key === "ArrowLeft") goTo(step - 1);
+      if (e.key === "ArrowRight") void goTo(step + 1);
+      if (e.key === "ArrowLeft") void goTo(step - 1);
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);

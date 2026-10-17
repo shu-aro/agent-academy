@@ -128,7 +128,8 @@ replaces its value. This is how Scout will remember its call for each update.
 
 Reshape your own `scout.py`:
 
-1. Replace the five loose values at the top with one `update = {...}` holding update 1.
+1. Replace the five loose values at the top with one `update = {...}` holding update 1, and change
+   `print(headline)` to `print(update["headline"])` (the loose name `headline` is gone now).
 2. Make your rule read from the record, like `update["has_source"]`, and handle a missing date the way you decided.
 3. Store the call in the record with `update["verdict"] = ...`, then `print(update["verdict"])`.
 

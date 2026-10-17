@@ -269,56 +269,121 @@ class LessonEngine:
     def read_file(self, lid: str, name: str) -> dict:
         """Read one regular target and its mtime from the same descriptor."""
         with self.lock(lid):
-            path = self.target(lid, name)
+            return self._read_path(self.target(lid, name), name)
+
+    def _read_path(self, path: Path, name: str) -> dict:
+        """Read one regular text file and its mtime from the same descriptor."""
+        try:
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except FileNotFoundError as exc:
+            raise LessonError(404, "file is missing; set up the project first") from exc
+        with os.fdopen(fd, "rb") as handle:
+            info = os.fstat(handle.fileno())
+            if not stat.S_ISREG(info.st_mode):
+                raise LessonError(422, "target is not a regular file")
+            data = handle.read(FILE_LIMIT + 1)
+            if len(data) > FILE_LIMIT:
+                raise LessonError(422, "file exceeds 100 KB")
             try:
-                fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
-            except FileNotFoundError as exc:
-                raise LessonError(404, "file is missing; set up the project first") from exc
-            with os.fdopen(fd, "rb") as handle:
-                info = os.fstat(handle.fileno())
-                if not stat.S_ISREG(info.st_mode):
-                    raise LessonError(422, "target is not a regular file")
-                data = handle.read(FILE_LIMIT + 1)
-                if len(data) > FILE_LIMIT:
-                    raise LessonError(422, "file exceeds 100 KB")
-                try:
-                    text = data.decode("utf-8")
-                except UnicodeError as exc:
-                    raise LessonError(422, "file must be UTF-8 text") from exc
-            return {"name": name, "text": text, "mtime": info.st_mtime}
+                text = data.decode("utf-8")
+            except UnicodeError as exc:
+                raise LessonError(422, "file must be UTF-8 text") from exc
+        return {"name": name, "text": text, "mtime": info.st_mtime}
 
     def write_file(self, lid: str, name: str, text: str, base_mtime: float | None) -> dict:
         """Replace a target atomically, checking an optional external-edit guard."""
+        with self.lock(lid):
+            path = self.target(lid, name)
+            if not path.parent.is_dir():
+                raise LessonError(409, "set up the project first")
+            return self._write_path(lid, path, name, text, base_mtime)
+
+    def _write_path(self, lid: str, path: Path, name: str, text: str, base_mtime: float | None) -> dict:
+        """Replace one file atomically, checking an optional external-edit guard."""
         try:
             data = text.encode("utf-8")
         except UnicodeError as exc:
             raise LessonError(422, "file must be UTF-8 text") from exc
         if len(data) > FILE_LIMIT:
             raise LessonError(422, "file exceeds 100 KB")
-        with self.lock(lid):
-            path = self.target(lid, name)
-            if not path.parent.is_dir():
-                raise LessonError(409, "set up the project first")
-            info = path.stat() if path.exists() else None
-            if base_mtime is not None and (info is None or base_mtime != info.st_mtime):
+        info = path.stat() if path.exists() else None
+        if base_mtime is not None and (info is None or base_mtime != info.st_mtime):
+            raise LessonError(409, "file changed on disk; reload before saving")
+        fd, temp = tempfile.mkstemp(prefix=".academy-", dir=path.parent)
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                os.fchmod(handle.fileno(), stat.S_IMODE(info.st_mode) if info else 0o644)
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+            # Check again after writing the temporary file, before committing it.
+            if base_mtime is not None and (not path.exists() or path.stat().st_mtime != base_mtime):
                 raise LessonError(409, "file changed on disk; reload before saving")
-            fd, temp = tempfile.mkstemp(prefix=".academy-", dir=path.parent)
-            try:
-                with os.fdopen(fd, "wb") as handle:
-                    os.fchmod(handle.fileno(), stat.S_IMODE(info.st_mode) if info else 0o644)
-                    handle.write(data)
-                    handle.flush()
-                    os.fsync(handle.fileno())
-                # Check again after writing the temporary file, before committing it.
-                if base_mtime is not None and (not path.exists() or path.stat().st_mtime != base_mtime):
-                    raise LessonError(409, "file changed on disk; reload before saving")
-                reject_symlinks(path)
-                os.replace(temp, path)
-            finally:
-                Path(temp).unlink(missing_ok=True)
-            result = {"mtime": path.stat().st_mtime}
-            self.append(lid, "file", {"name": name, "bytes": len(data), **result}, name)
-            return result
+            reject_symlinks(path)
+            os.replace(temp, path)
+        finally:
+            Path(temp).unlink(missing_ok=True)
+        result = {"mtime": path.stat().st_mtime}
+        self.append(lid, "file", {"name": name, "bytes": len(data), **result}, name)
+        return result
+
+    # ---------- the playground: his whole project folder ----------
+    SKIP = frozenset({".git", "__pycache__", ".venv", "venv", "node_modules", ".mypy_cache", ".pytest_cache",
+                      ".ruff_cache", ".DS_Store"})
+
+    def workspace_path(self, lid: str, rel: str) -> Path:
+        """A path inside his project folder: no traversal, no symlinks, nothing inside .git or caches."""
+        try:
+            relative = relative_name(rel)
+        except (ValueError, TypeError) as exc:
+            raise LessonError(422, str(exc)) from exc
+        if any(part in self.SKIP for part in relative.parts):
+            raise LessonError(422, "that folder isn't part of the playground")
+        repo = self.repo(lid)
+        path = repo / relative
+        reject_symlinks(path)
+        if not path.resolve().is_relative_to(repo):
+            raise LessonError(422, "path escapes the project folder")
+        return path
+
+    def tree(self, lid: str) -> dict:
+        """His project folder as a list of files and folders, caches and .git left out."""
+        repo = self.repo(lid)
+        if not repo.is_dir():
+            return {"repo": str(repo), "exists": False, "entries": []}
+        entries: list[dict] = []
+        for folder, dirs, files in os.walk(repo, followlinks=False):
+            dirs[:] = sorted(d for d in dirs if d not in self.SKIP and not Path(folder, d).is_symlink())
+            base = Path(folder).relative_to(repo)
+            if len(base.parts) > 6:
+                dirs[:] = []
+                continue
+            for d in dirs:
+                entries.append({"path": (base / d).as_posix(), "kind": "dir"})
+            for f in sorted(files):
+                full = Path(folder, f)
+                if f in self.SKIP or full.is_symlink() or not full.is_file():
+                    continue
+                entries.append({"path": (base / f).as_posix(), "kind": "file", "size": full.stat().st_size})
+            if len(entries) > 400:
+                break
+        return {"repo": str(repo), "exists": True, "entries": entries[:400]}
+
+    def read_any(self, lid: str, rel: str) -> dict:
+        with self.lock(lid):
+            return self._read_path(self.workspace_path(lid, rel), rel)
+
+    def write_any(self, lid: str, rel: str, text: str, base_mtime: float | None) -> dict:
+        """Save any text file in his project; a new file's folders are made inside the project."""
+        with self.lock(lid):
+            path = self.workspace_path(lid, rel)
+            if not self.repo(lid).is_dir():
+                raise LessonError(409, "set up the project first")
+            if path.exists() and not path.is_file():
+                raise LessonError(422, "that's a folder, not a file")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            reject_symlinks(path.parent)
+            return self._write_path(lid, path, rel, text, base_mtime)
 
     def run(self, lid: str, command: str) -> dict:
         """Run only an authored Python command in a write-limited, offline sandbox."""

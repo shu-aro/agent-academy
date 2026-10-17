@@ -174,12 +174,26 @@ def test_run_denies_network_and_outside_writes(workspace: SimpleNamespace) -> No
     assert not outside.exists() and (workspace.repo / "allowed.txt").read_text() == "okay"
 
 
+def test_a_check_never_passes_a_file_that_does_not_run(workspace: SimpleNamespace) -> None:
+    """Codex's audit: broken code above the marker used to pass. The saved file must run before any rule check counts."""
+    client = workspace.client
+    client.post(PREFIX + "/setup")
+    target = workspace.repo / "scout.py"
+    target.write_text("this is not python\n" + target.read_text() + 'if has_source:\n    print("Worth a look")\nelse:\n    print("Skip for now")\n')
+    client.put(PREFIX + "/state", json={"answers": {"gut_picks": [2]}})
+    result = client.post(PREFIX + "/check", json={}).json()
+    decides = next(r for r in result["results"] if r["id"] == "decides")
+    assert decides["passed"] is False and "doesn't run as you saved it" in decides["message"]
+
+
 def test_real_lesson_checks_use_answers_and_comparison_is_not_a_gate(workspace: SimpleNamespace) -> None:
     """The six-case rule uses his custom signal; disagreement never blocks completion."""
     client = workspace.client
     client.post(PREFIX + "/setup")
     target = workspace.repo / "scout.py"
-    target.write_text(target.read_text() + '\nif raised_money:\n    print("Worth a look")\nelse:\n    print("Skip for now")\n')
+    # As the lesson says: his own signal gets a line above the marker, so the file runs as he saved it.
+    text = target.read_text().replace("is_repost = False\n", "is_repost = False\nraised_money = False\n")
+    target.write_text(text + '\nif raised_money:\n    print("Worth a look")\nelse:\n    print("Skip for now")\n')
     assert client.put(PREFIX + "/state", json={"step": 10, "answers": {
         "gut_picks": [1], "my_signal": {"name": "raised_money", "has": [2]}}}).status_code == 200
     response = client.post(PREFIX + "/check", json={})
