@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Start the Academy if it isn't running (or restart it after the code changed), then open it in Chrome
 # with this session's token. Academy.app runs this; it's safe to run from a terminal too.
+# --no-open restarts or starts the server without opening a tab (for updates while he's using it).
 set -u
 ROOT="${0:A:h:h}"
 DATA="$HOME/Library/Application Support/Academy"
@@ -35,4 +36,5 @@ if ! up; then
   osascript -e 'display alert "The Academy didn'\''t start" message "The server log is in ~/Library/Application Support/Academy/server.log."' >/dev/null
   exit 1
 fi
+[[ "${1:-}" == "--no-open" ]] && exit 0
 open -a "Google Chrome" "$URL/#/?token=$(<"$DATA/session-token")"
