@@ -28,9 +28,16 @@ export default defineConfig({
       "/api": {
         target: "http://127.0.0.1:8765",
         configure: (proxy) => {
-          proxy.on("proxyReq", (req) => {
+          // Only this page's own requests get the token. A request another site's page sends here (a cross-site
+          // form or a no-cors fetch) arrives with a foreign Origin or Sec-Fetch-Site and goes on without it, so
+          // the academy server refuses it.
+          proxy.on("proxyReq", (proxyReq, req) => {
+            const origin = req.headers.origin;
+            const site = req.headers["sec-fetch-site"];
+            const sameOrigin = origin === undefined || /^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(origin);
+            const sameSite = site === undefined || site === "same-origin" || site === "none";
             const token = sessionToken();
-            if (token) req.setHeader("X-Academy-Token", token);
+            if (token && sameOrigin && sameSite) proxyReq.setHeader("X-Academy-Token", token);
           });
         },
       },

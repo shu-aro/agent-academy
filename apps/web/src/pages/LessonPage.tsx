@@ -59,6 +59,8 @@ export default function LessonPage() {
   const [ready, setReady] = useState<boolean | null>(null);
   const [settingUp, setSettingUp] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [checkError, setCheckError] = useState<string | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const forest = useRef<ForestBackdrop | null>(null);
   const morph = useRef<HTMLElement | null>(null);
@@ -125,16 +127,40 @@ export default function LessonPage() {
   }, [step, total]);
 
   // ---------- answers and steps ----------
-  const answers = state?.answers ?? {};
-  const save = useCallback(
-    (partial: Record<string, unknown>) => {
-      setState((s) => (s ? { ...s, answers: { ...s.answers, ...partial } } : s));
-      api<LessonState>(`/api/lessons/${id}/state`, { method: "PUT", body: JSON.stringify({ answers: partial }) })
-        .then((s) => setState(s))
-        .catch(() => undefined);
+  // Writes go one at a time, and only the reply to the last pending write replaces the page's state, so an older
+  // reply never undoes a newer pick. A failed write says so and re-syncs from the server.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const pendingWrites = useRef(0);
+  const put = useCallback(
+    (body: { step?: number; answers?: Record<string, unknown> }): Promise<void> => {
+      pendingWrites.current += 1;
+      const job = queue.current.then(() => api<LessonState>(`/api/lessons/${id}/state`, { method: "PUT", body: JSON.stringify(body) }));
+      queue.current = job.catch(() => undefined);
+      return job.then(
+        (s) => {
+          pendingWrites.current -= 1;
+          if (pendingWrites.current === 0) setState(s);
+          setSaveError(null);
+        },
+        (e: unknown) => {
+          pendingWrites.current -= 1;
+          setSaveError(e instanceof Error ? e.message : "Couldn't save that.");
+          api<LessonState>(`/api/lessons/${id}/state`).then((s) => pendingWrites.current === 0 && setState(s)).catch(() => undefined);
+          throw e;
+        },
+      );
     },
     [id],
   );
+  const answers = state?.answers ?? {};
+  const save = useCallback(
+    (partial: Record<string, unknown>): Promise<void> => {
+      setState((s) => (s ? { ...s, answers: { ...s.answers, ...partial } } : s));
+      return put({ answers: partial });
+    },
+    [put],
+  );
+  const quietly = (p: Promise<void>) => void p.catch(() => undefined);
 
   const current: Step | undefined = lesson?.steps[step];
   const choose = current?.blocks.find((b): b is Of<"choose"> => b.kind === "choose");
@@ -159,11 +185,9 @@ export default function LessonPage() {
       }
       setStep(i);
       setState((s) => (s ? { ...s, step: Math.max(s.step, i) } : s));
-      api<LessonState>(`/api/lessons/${lesson.id}/state`, { method: "PUT", body: JSON.stringify({ step: i }) })
-        .then((s) => setState(s))
-        .catch(() => undefined);
+      void put({ step: i }).catch(() => undefined);
     },
-    [lesson, step, blocked],
+    [lesson, step, blocked, put],
   );
 
   const { stage, example } = useMemo(() => (lesson ? stageAt(lesson.steps, step) : { stage: "cards" as Stage, example: null }), [lesson, step]);
@@ -230,6 +254,7 @@ export default function LessonPage() {
   const check = useCallback(() => {
     if (!lesson || checking) return;
     setChecking(true);
+    setCheckError(null);
     flushEdits.current()
       .then(() => api<CheckReport>(`/api/lessons/${lesson.id}/check`, { method: "POST", body: JSON.stringify({}) }))
       .then((r) => {
@@ -241,7 +266,7 @@ export default function LessonPage() {
         }
         return api<LessonState>(`/api/lessons/${lesson.id}/state`).then(setState);
       })
-      .catch(() => undefined)
+      .catch((e: unknown) => setCheckError(e instanceof Error ? e.message : "The check couldn't run."))
       .finally(() => setChecking(false));
   }, [lesson, checking]);
 
@@ -299,9 +324,9 @@ export default function LessonPage() {
       case "md":
         return <Prose key={i} text={b.text} className="prose" />;
       case "write":
-        return <WriteBox key={i} block={b} value={typeof answers[b.save] === "string" ? (answers[b.save] as string) : ""} onSave={(v) => save({ [b.save]: v })} />;
+        return <WriteBox key={i} block={b} value={typeof answers[b.save] === "string" ? (answers[b.save] as string) : ""} onSave={(v) => quietly(save({ [b.save]: v }))} />;
       case "predict":
-        return <Predict key={i} block={b} value={typeof answers[b.id] === "string" ? (answers[b.id] as string) : ""} onSave={(v) => save({ [b.id]: v })} />;
+        return <Predict key={i} block={b} value={typeof answers[b.id] === "string" ? (answers[b.id] as string) : ""} onSave={(v) => quietly(save({ [b.id]: v }))} />;
       case "deeper":
         return <Deeper key={i} block={b} />;
       case "setup":
@@ -313,7 +338,7 @@ export default function LessonPage() {
       case "signal":
         return <SignalBlock key={i} block={b} value={signal} taken={fields} onSave={(v) => save({ [b.save]: v })} />;
       case "check":
-        return <CheckBlock key={i} block={b} report={report} checking={checking} items={items} onCheck={check} />;
+        return <CheckBlock key={i} block={b} report={report} checking={checking} error={checkError} items={items} onCheck={check} />;
       case "python":
         return stage === "work" ? <InlineCode key={i} block={b} /> : null;
       case "text":
@@ -371,6 +396,11 @@ export default function LessonPage() {
             <div className="blocks" key={`b${step}`}>
               {current.blocks.map(leftBlock)}
             </div>
+            {saveError ? (
+              <p className="save-error" role="alert">
+                Couldn't save that: {saveError}
+              </p>
+            ) : null}
             <nav className="steps-nav">
               <button type="button" onClick={() => goTo(step - 1)} disabled={step === 0}>
                 <kbd>←</kbd>Back
@@ -397,7 +427,7 @@ export default function LessonPage() {
                   choose
                     ? (n) => {
                         const mine = picks(choose.save);
-                        save({ [choose.save]: mine.includes(n) ? mine.filter((x) => x !== n) : [...mine, n].sort((a, b) => a - b) });
+                        quietly(save({ [choose.save]: mine.includes(n) ? mine.filter((x) => x !== n) : [...mine, n].sort((a, b) => a - b) }));
                       }
                     : undefined
                 }

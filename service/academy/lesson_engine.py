@@ -153,6 +153,8 @@ class LessonEngine:
             if not minimum <= len(value) <= len(block["items"]) - minimum:
                 raise LessonError(422, "choose enough updates in both groups")
         elif block["kind"] == "signal":
+            if value is None:
+                return  # clearing the signal: the checks then run with Scout's own fields only
             if not isinstance(value, dict) or set(value) != {"name", "has"}:
                 raise LessonError(422, "signal needs name and has")
             name = value["name"]

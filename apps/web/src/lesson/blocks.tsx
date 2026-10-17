@@ -159,12 +159,15 @@ export function Task({ block }: { block: Of<"task"> }) {
 }
 
 const IDENT = /^[a-z_][a-z0-9_]*$/;
+// Python's keywords and the builtins a beginner is likeliest to reach for. The server checks the full list.
+const RESERVED = new Set("and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case type print input len str int float bool list dict set tuple range open sum min max sorted any all id".split(" "));
 
 /** Name the signal his sentence used, then mark which updates have it. */
-export function SignalBlock({ block, value, taken, onSave }: { block: Of<"signal">; value: Signal | null; taken: string[]; onSave: (v: Signal | null) => void }) {
+export function SignalBlock({ block, value, taken, onSave }: { block: Of<"signal">; value: Signal | null; taken: string[]; onSave: (v: Signal | null) => Promise<void> }) {
   const [name, setName] = useState(value?.name ?? "");
   const [has, setHas] = useState<number[]>(value?.has ?? []);
   const [open, setOpen] = useState(Boolean(value));
+  const [serverError, setServerError] = useState<string | null>(null);
   useEffect(() => {
     setName(value?.name ?? "");
     setHas(value?.has ?? []);
@@ -175,9 +178,15 @@ export function SignalBlock({ block, value, taken, onSave }: { block: Of<"signal
       ? "Lowercase letters, digits and underscores, starting with a letter. Like raised_money."
       : taken.includes(name)
         ? `Scout already has ${name}. Use it as it is.`
-        : null;
+        : RESERVED.has(name)
+          ? `${name} already means something in Python. Pick another name.`
+          : null;
+  const send = (v: Signal | null) => {
+    setServerError(null);
+    onSave(v).catch((e: unknown) => setServerError(e instanceof Error ? e.message : "Couldn't save the signal."));
+  };
   const commit = (n: string, h: number[]) => {
-    if (n && !problem && IDENT.test(n) && !taken.includes(n)) onSave({ name: n, has: [...h].sort((a, b) => a - b) });
+    if (n && IDENT.test(n) && !taken.includes(n) && !RESERVED.has(n)) send({ name: n, has: [...h].sort((a, b) => a - b) });
   };
   const first = block.items[0];
   if (!open)
@@ -192,7 +201,7 @@ export function SignalBlock({ block, value, taken, onSave }: { block: Of<"signal
         <span>Signal name</span>
         <input value={name} placeholder="raised_money" spellCheck={false} maxLength={40} onChange={(e) => setName(e.target.value.trim())} onBlur={() => commit(name, has)} />
       </label>
-      {problem ? <p className="warn">{problem}</p> : null}
+      {problem ? <p className="warn">{problem}</p> : serverError ? <p className="warn">{serverError}</p> : null}
       <p className="lbl">Which updates have it?</p>
       <div className="tags">
         {block.items.map((u) => (
@@ -217,7 +226,7 @@ export function SignalBlock({ block, value, taken, onSave }: { block: Of<"signal
         </p>
       ) : null}
       {value ? (
-        <button type="button" className="link" onClick={() => (onSave(null), setOpen(false))}>
+        <button type="button" className="link" onClick={() => (send(null), setOpen(false))}>
           Remove this signal
         </button>
       ) : null}
@@ -231,7 +240,7 @@ function splitOf(message: string): number[] {
   return m?.[1] ? (m[1].match(/\d+/g) ?? []).map(Number) : [];
 }
 
-export function CheckBlock({ block, report, checking, items, onCheck }: { block: Of<"check">; report: CheckReport | null; checking: boolean; items: Update[]; onCheck: () => void }) {
+export function CheckBlock({ block, report, checking, error, items, onCheck }: { block: Of<"check">; report: CheckReport | null; checking: boolean; error: string | null; items: Update[]; onCheck: () => void }) {
   const stones = useRef<HTMLDivElement | null>(null);
   const graded = block.checks.filter((c) => c.role !== "compare").map((c) => report?.results.find((r) => r.id === c.id));
   const meter = block.checks.filter((c) => c.role === "compare").map((c) => report?.results.find((r) => r.id === c.id))[0];
@@ -248,6 +257,11 @@ export function CheckBlock({ block, report, checking, items, onCheck }: { block:
         {checking ? "Checking…" : "Check"}
         <kbd>⌘ ⇧ Enter</kbd>
       </button>
+      {error ? (
+        <p className="fail" role="alert">
+          {error}
+        </p>
+      ) : null}
       {report ? (
         <div className="results" aria-live="polite">
           {failed ? (

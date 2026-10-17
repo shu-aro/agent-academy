@@ -565,6 +565,23 @@
   color: var(--mist);
 }
 
+.lesson-root .save-error {
+  margin: 12px 0 0;
+  font: 500 13.5px/1.4 var(--f-text);
+  color: var(--blood);
+}
+
+.lesson-root .editor .notice .choices {
+  display: inline-flex;
+  gap: 14px;
+  flex-shrink: 0;
+}
+
+.lesson-root .editor .notice button {
+  font: 600 13.5px/1 var(--f-text);
+  color: var(--grace);
+}
+
 /* back and next */
 .lesson-root .steps-nav {
   display: flex;

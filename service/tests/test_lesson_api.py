@@ -36,6 +36,15 @@ def test_routes_token_content_and_state(workspace: SimpleNamespace) -> None:
     assert client.get("/api/lessons/unknown").status_code == 404
 
 
+def test_a_signal_can_be_cleared(workspace: SimpleNamespace) -> None:
+    """Removing his own signal persists as null, and the checks then use Scout's fields only."""
+    url = "/api/lessons/cs101-01/state"
+    assert workspace.client.put(url, json={"answers": {"my_signal": {"name": "raised_money", "has": [2]}}}).status_code == 200
+    cleared = workspace.client.put(url, json={"answers": {"my_signal": None}})
+    assert cleared.status_code == 200 and cleared.json()["answers"]["my_signal"] is None
+    assert workspace.client.get(url).json()["answers"]["my_signal"] is None
+
+
 @pytest.mark.parametrize("body", [
     {"step": -1}, {"step": 11}, {"step": True}, {"step": "1"}, {"answers": {"made_up": "x"}},
     {"answers": {"gut_picks": []}}, {"answers": {"gut_picks": [1, 2, 3, 4, 5, 6]}},
