@@ -127,6 +127,18 @@ class LessonEngine:
         state["done"] = reached_last and graded <= passed
         return state
 
+    def check_state(self, lid: str) -> dict:
+        """This lesson's answers, plus any "<lesson>:<key>" answers its checks read from earlier lessons."""
+        state = dict(self.state(lid)["answers"])
+        for check in self.lesson(lid).manifest.get("checks", []):
+            for key in check.get("state", []):
+                if ":" in key and key not in state:
+                    other, answer = key.split(":", 1)
+                    value = self.state(other)["answers"].get(answer)
+                    if value is not None:
+                        state[key] = value
+        return state
+
     def validate_step(self, lid: str, step: int) -> None:
         """Reject coercion and out-of-range navigation."""
         if type(step) is not int or not 0 <= step < len(self.lesson(lid).steps):
@@ -152,6 +164,16 @@ class LessonEngine:
             minimum = block["min_each"]
             if not minimum <= len(value) <= len(block["items"]) - minimum:
                 raise LessonError(422, "choose enough updates in both groups")
+        elif block["kind"] == "policy":
+            cells = {"TT", "TF", "FT", "FF"}
+            if not isinstance(value, dict) or not set(value) <= cells | {"max_days"}:
+                raise LessonError(422, "a policy maps TT, TF, FT and FF to verdicts")
+            if any(value[c] not in block["verdicts"] for c in cells & set(value)):
+                raise LessonError(422, "each policy cell needs one of the lesson's verdicts")
+            if "max_days" in value:
+                days = value["max_days"]
+                if not block.get("fresh") or (days is not None and (type(days) is not int or not 0 <= days <= 365)):
+                    raise LessonError(422, "max_days must be a whole number of days from 0 to 365, or null")
         elif block["kind"] == "signal":
             if value is None:
                 return  # clearing the signal: the checks then run with Scout's own fields only
@@ -327,7 +349,7 @@ class LessonEngine:
             try:
                 with self.db() as conn:
                     report = run_checks(conn, self.course_dir, lid, repo, now=now(),
-                                        state=self.state(lid)["answers"], ids=ids)
+                                        state=self.check_state(lid), ids=ids)
             except ValueError as exc:
                 raise LessonError(422, str(exc)) from exc
             result = {"attempt_id": report.attempt_id, "results": [

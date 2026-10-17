@@ -6,12 +6,12 @@ import { ApiError, api } from "../api";
 import CodeEditor from "../lesson/CodeEditor";
 import { ForestBackdrop } from "../lesson/ForestBackdrop";
 import Tutor from "../lesson/Tutor";
-import { CardGrid, CheckBlock, Deeper, InlineCode, Predict, Setup, Shell, SignalBlock, Task, WriteBox } from "../lesson/blocks";
+import { CardGrid, CheckBlock, Deeper, InlineCode, PolicyTable, Predict, Setup, Shell, SignalBlock, Task, WriteBox } from "../lesson/blocks";
 import { Highlighted, Prose } from "../lesson/text";
-import type { Block, CheckReport, Lesson, LessonState, RunResult, Signal, Step, Update } from "../lesson/types";
+import type { Block, CheckReport, Lesson, LessonState, Policy, RunResult, Signal, Step, Update } from "../lesson/types";
 import "./lesson.css";
 
-type Stage = "cards" | "example" | "work";
+type Stage = "cards" | "example" | "work" | "policy";
 type Of<K extends Block["kind"]> = Extract<Block, { kind: K }>;
 
 const WORK = new Set<Block["kind"]>(["setup", "shell", "task", "check"]);
@@ -28,6 +28,7 @@ function stageAt(steps: Step[], index: number): { stage: Stage; example: Of<"pyt
     const text = blocks.find((b): b is Of<"text"> => b.kind === "text");
     const py = blocks.find((b): b is Of<"python"> => b.kind === "python");
     if (blocks.some((b) => WORK.has(b.kind))) (stage = "work"), (reachedWork = true);
+    else if (blocks.some((b) => b.kind === "policy")) stage = "policy";
     else if (blocks.some((b) => b.kind === "cards" || b.kind === "choose")) stage = "cards";
     else if (text) (stage = "example"), (example = text);
     else if (py && !reachedWork) (stage = "example"), (example = py);
@@ -165,7 +166,12 @@ export default function LessonPage() {
   const current: Step | undefined = lesson?.steps[step];
   const choose = current?.blocks.find((b): b is Of<"choose"> => b.kind === "choose");
   const picks = (key: string) => (Array.isArray(answers[key]) ? (answers[key] as number[]) : []);
+  const policyHere = current?.blocks.find((b): b is Of<"policy"> => b.kind === "policy");
   const blocked = (() => {
+    if (policyHere) {
+      const pol = (answers[policyHere.save] ?? {}) as Policy;
+      return (["TT", "TF", "FT", "FF"] as const).every((c) => pol[c]) ? null : "Pick a verdict for all four boxes.";
+    }
     if (!choose) return null;
     const mine = picks(choose.save), n = choose.items.length;
     if (mine.length < choose.min_each) return "Mark at least one worth a look.";
@@ -342,6 +348,7 @@ export default function LessonPage() {
       case "python":
         return stage === "work" ? <InlineCode key={i} block={b} /> : null;
       case "text":
+      case "policy":
         return null;
       case "map":
         return state?.done ? null : (
@@ -433,6 +440,14 @@ export default function LessonPage() {
                 }
               />
             ) : null}
+            {stage === "policy"
+              ? (() => {
+                  const pol = lesson.steps.flatMap((s) => s.blocks).find((b): b is Of<"policy"> => b.kind === "policy");
+                  return pol ? (
+                    <PolicyTable block={pol} value={(answers[pol.save] ?? {}) as Policy} items={items} onSave={(v) => quietly(save({ [pol.save]: v }))} />
+                  ) : null;
+                })()
+              : null}
             {stage === "example" && example ? (
               <pre className={`example ${example.kind}`}>
                 <code>

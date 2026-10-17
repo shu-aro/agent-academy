@@ -23,7 +23,8 @@ export type Block =
   | { kind: "signal"; src: string; items: Update[]; save: string }
   | { kind: "task"; zone: string; file: string; text: string }
   | { kind: "check"; checks: { id: string; role: string }[] }
-  | { kind: "map"; practised: string[] };
+  | { kind: "map"; practised: string[] }
+  | { kind: "policy"; save: string; rows: string; cols: string; verdicts: string[]; fresh: string | null };
 
 export interface Step {
   index: number;
@@ -74,3 +75,6 @@ export interface Signal {
   name: string;
   has: number[];
 }
+
+/** His policy table: cell keys are the row field then the column field, T or F. */
+export type Policy = Partial<Record<"TT" | "TF" | "FT" | "FF", string>> & { max_days?: number | null };

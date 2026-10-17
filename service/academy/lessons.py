@@ -98,6 +98,7 @@ def _block(header: str, code: str, folder: Path, manifest: dict[str, Any],
         "predict": (0, set(), set()), "deeper": (0, set(), set()), "setup": (1, set(), set()),
         "signal": (1, {"save"}, {"save"}), "task": (1, {"file"}, {"file"}),
         "map": (0, {"practised"}, {"practised"}),
+        "policy": (0, {"save", "rows", "cols", "verdicts"}, {"save", "rows", "cols", "verdicts", "fresh"}),
     }
     if kind == "check":
         checks = {c["id"]: c for c in manifest["checks"]}
@@ -120,8 +121,16 @@ def _block(header: str, code: str, folder: Path, manifest: dict[str, Any],
             numbers = [item.get("n") for item in block["items"]]
             if any(type(n) is not int for n in numbers) or len(set(numbers)) != len(numbers):
                 raise ValueError("answer fixtures need distinct integer n fields")
-    if kind in {"choose", "write", "signal"}:
+    if kind in {"choose", "write", "signal", "policy"}:
         block["save"] = args["save"]
+    if kind == "policy":
+        verdicts = args["verdicts"].split("|")
+        names = [args["rows"], args["cols"]] + ([args["fresh"]] if args.get("fresh") else [])
+        if len(verdicts) < 2 or len(set(verdicts)) != len(verdicts) or any(not v.strip() for v in verdicts):
+            raise ValueError("policy needs two or more distinct verdicts")
+        if any(not n.isidentifier() for n in names) or len(set(names)) != len(names):
+            raise ValueError("policy rows, cols and fresh must be distinct field names")
+        block.update(rows=args["rows"], cols=args["cols"], verdicts=verdicts, fresh=args.get("fresh"))
     if kind == "choose":
         minimum = int(args.get("min_each", "0"))
         if minimum < 0 or 2 * minimum > len(block["items"]):
@@ -285,7 +294,15 @@ def index_lessons(course_dir: Path) -> dict[str, Lesson]:
         lesson = Lesson(path.parent, manifest, parse_lesson(path.parent, manifest))
         answers = lesson.answer_blocks()
         for check in checks:
-            if any(key not in answers for key in check.get("state", [])):
+            if any(":" not in key and key not in answers for key in check.get("state", [])):
                 raise ValueError("check refers to an undeclared answer")
         lessons[lid] = lesson
+    # A check may read an answer from an earlier lesson, named "<lesson id>:<answer key>".
+    for lid, lesson in lessons.items():
+        for check in lesson.manifest.get("checks", []):
+            for key in check.get("state", []):
+                if ":" in key:
+                    other, answer = key.split(":", 1)
+                    if other == lid or other not in lessons or answer not in lessons[other].answer_blocks():
+                        raise ValueError(f"lesson {lid} reads an unknown answer: {key}")
     return lessons

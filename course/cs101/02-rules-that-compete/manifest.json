@@ -1,0 +1,35 @@
+{
+  "id": "cs101-02",
+  "course": "CS101",
+  "title": "Rules that compete",
+  "version": 1,
+  "build": "scout",
+  "learner_repo": "~/builds/scout",
+  "starter": "starter/",
+  "targets": ["scout.py"],
+  "fixtures": "fixtures/",
+  "summary": "Your own policy table, then and/or/not, elif, numbers and precedence to make Scout follow it exactly.",
+  "concepts": {"and-or-not": "L2", "elif": "L2", "numbers": "L2", "comparisons": "L2", "precedence": "L2"},
+  "checks": [
+    {"id": "follows_policy", "kind": "pytest", "test": "checks/test_lesson.py::test_rule_follows_your_policy", "state": ["policy"],
+     "on_fail": "Your code and your policy table disagree."},
+    {"id": "decides", "kind": "pytest", "test": "checks/test_lesson.py::test_rule_decides_every_update",
+     "on_fail": "Scout couldn't get one clear verdict out of your rule for every real update."},
+    {"id": "gut_meter", "kind": "pytest", "role": "compare", "test": "checks/test_lesson.py::test_scout_agrees_with_gut",
+     "state": ["cs101-01:gut_picks"], "on_fail": ""}
+  ],
+  "hints": {
+    "follows_policy": [
+      "Read the message: it names the kind of update where your code and your table disagree.",
+      "If a stale update came out as anything but Skip for now, your age rule sits too low in the chain.",
+      "Put the age rule first: if days_ago > your limit: print(\"Skip for now\"), then one elif per remaining box."
+    ]
+  },
+  "terms": ["and", "or", "not", "elif", "number", "comparison", "precedence"],
+  "evidence": [
+    {"concept": "elif", "kind": "check", "from": "follows_policy", "zone": "hands"},
+    {"concept": "and-or-not", "kind": "check", "from": "follows_policy", "zone": "hands"},
+    {"concept": "comparisons", "kind": "check", "from": "follows_policy", "zone": "hands"},
+    {"concept": "precedence", "kind": "check", "from": "follows_policy", "zone": "hands"}
+  ]
+}

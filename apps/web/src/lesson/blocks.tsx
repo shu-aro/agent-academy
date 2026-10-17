@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 
 import { Highlighted, Inline, Prose } from "./text";
-import type { Block, CheckReport, Signal, Update } from "./types";
+import type { Block, CheckReport, Policy, Signal, Update } from "./types";
 
 type Of<K extends Block["kind"]> = Extract<Block, { kind: K }>;
 
@@ -291,5 +291,84 @@ export function CheckBlock({ block, report, checking, error, items, onCheck }: {
         </div>
       ) : null}
     </div>
+  );
+}
+
+const SAY: Record<string, [string, string]> = {
+  has_source: ["Has a source", "No source"],
+  is_repost: ["A repost", "Not a repost"],
+};
+const say = (field: string, on: boolean) => SAY[field]?.[on ? 0 : 1] ?? `${field} is ${on ? "True" : "False"}`;
+
+/** Two signals make four kinds of update; he picks a verdict for each, plus an age past which Scout skips. */
+export function PolicyTable({ block, value, items, onSave }: { block: Of<"policy">; value: Policy; items: Update[]; onSave: (v: Policy) => void }) {
+  const set = (patch: Policy) => onSave({ ...value, ...patch });
+  const limit = value.max_days;
+  const [days, setDays] = useState(limit === null || limit === undefined ? "7" : String(limit));
+  useEffect(() => {
+    if (limit !== null && limit !== undefined) setDays(String(limit));
+  }, [limit]);
+  const commitDays = (text: string) => {
+    const n = Number(text);
+    if (/^\d{1,3}$/.test(text) && n <= 365) set({ max_days: n });
+  };
+  const which = (r: boolean, c: boolean) => items.filter((u) => u[block.rows] === r && u[block.cols] === c);
+  return (
+    <div className="policy">
+      <div className="grid" role="group" aria-label="Your policy">
+        <span aria-hidden="true" />
+        {[true, false].map((c) => (
+          <span key={String(c)} className="head col">
+            {say(block.cols, c)}
+          </span>
+        ))}
+        {[true, false].map((r) => (
+          <PolicyRow key={String(r)} r={r} block={block} value={value} which={which} onPick={(cell, v) => set({ [cell]: v })} />
+        ))}
+      </div>
+      {block.fresh ? (
+        <div className="age">
+          <label>
+            <input type="checkbox" checked={limit !== null && limit !== undefined} onChange={(e) => set({ max_days: e.target.checked ? Number(days) || 7 : null })} />
+            Skip anything older than
+          </label>
+          <input
+            className="days"
+            inputMode="numeric"
+            value={days}
+            disabled={limit === null || limit === undefined}
+            aria-label="Age limit in days"
+            onChange={(e) => setDays(e.target.value.replace(/\D/g, "").slice(0, 3))}
+            onBlur={() => commitDays(days)}
+            onKeyDown={(e) => e.key === "Enter" && commitDays(days)}
+          />
+          <span>days, whatever else is true.</span>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PolicyRow({ r, block, value, which, onPick }: { r: boolean; block: Of<"policy">; value: Policy; which: (r: boolean, c: boolean) => Update[]; onPick: (cell: "TT" | "TF" | "FT" | "FF", v: string) => void }) {
+  return (
+    <>
+      <span className="head row">{say(block.rows, r)}</span>
+      {[true, false].map((c) => {
+        const cell = `${r ? "T" : "F"}${c ? "T" : "F"}` as "TT" | "TF" | "FT" | "FF";
+        const here = which(r, c);
+        return (
+          <div key={cell} className={`cell${value[cell] ? " set" : ""}`}>
+            <p className="who">{here.length ? here.map((u) => `${u.n} ${u.company}`).join(" · ") : "None of today's six, but it will happen"}</p>
+            <div className="opts" role="radiogroup" aria-label={`${say(block.rows, r)}, ${say(block.cols, c)}`}>
+              {block.verdicts.map((v) => (
+                <button key={v} type="button" role="radio" aria-checked={value[cell] === v} className={value[cell] === v ? "on" : ""} onClick={() => onPick(cell, v)}>
+                  {v}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+    </>
   );
 }

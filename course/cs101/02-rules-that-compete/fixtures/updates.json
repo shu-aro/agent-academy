@@ -1,0 +1,8 @@
+[
+  {"n": 1, "company": "Tallyhaus", "headline": "Launches self-serve plan for teams under 20", "source_label": "company blog", "posted": "2 days ago", "has_source": true, "is_repost": false, "days_ago": 2},
+  {"n": 2, "company": "Mossgrid", "headline": "Raises $4M seed to automate procurement", "source_label": "news article", "posted": "3 days ago", "has_source": true, "is_repost": false, "days_ago": 3},
+  {"n": 3, "company": "Quillmate", "headline": "Hiring its first ML engineer", "source_label": "jobs page", "posted": "5 days ago", "has_source": true, "is_repost": false, "days_ago": 5},
+  {"n": 4, "company": "Velvetloop", "headline": "Rumoured to be pivoting into healthcare", "source_label": "screenshot of a post, no link", "posted": "1 day ago", "has_source": false, "is_repost": false, "days_ago": 1},
+  {"n": 5, "company": "Tallyhaus", "headline": "Launches self-serve plan for teams under 20", "source_label": "aggregator newsletter", "posted": "3 weeks ago", "has_source": true, "is_repost": true, "days_ago": 21},
+  {"n": 6, "company": "Ferrowave", "headline": "Founder on building a company with three people", "source_label": "podcast episode", "posted": "6 days ago", "has_source": true, "is_repost": false, "days_ago": 6}
+]

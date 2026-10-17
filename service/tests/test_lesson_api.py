@@ -21,7 +21,9 @@ def test_routes_token_content_and_state(workspace: SimpleNamespace) -> None:
     assert client.get("/api/lessons", headers={"X-Academy-Token": ""}).status_code == 401
     listing = client.get("/api/lessons").json()
     assert listing == [{"id": "cs101-01", "course": "CS101", "title": "Which updates deserve a look?",
-                        "build": "scout", "step_count": 11, "step": 0, "done": False}]
+                        "build": "scout", "step_count": 11, "step": 0, "done": False},
+                       {"id": "cs101-02", "course": "CS101", "title": "Rules that compete",
+                        "build": "scout", "step_count": 10, "step": 0, "done": False}]
     content = client.get(PREFIX).json()
     assert set(content) == {"id", "course", "title", "build", "learner_repo", "targets", "concepts", "steps"}
     assert client.get(PREFIX + "/state").json() == {"step": 0, "answers": {}, "last_check": None, "done": False}
@@ -225,3 +227,21 @@ def test_upgrade_keeps_old_ledger(tmp_path: Path) -> None:
     apply_schema(conn)
     assert [r[0] for r in conn.execute("SELECT version FROM schema_version ORDER BY version")] == [1, 2]
     conn.close()
+
+
+def test_policy_answers_are_validated(workspace: SimpleNamespace) -> None:
+    """A policy may be saved a box at a time, but only with the lesson's verdicts and a sane age limit."""
+    url = "/api/lessons/cs101-02/state"
+    ok = workspace.client.put(url, json={"answers": {"policy": {"TT": "Skip for now", "max_days": 7}}})
+    assert ok.status_code == 200 and ok.json()["answers"]["policy"]["max_days"] == 7
+    assert workspace.client.put(url, json={"answers": {"policy": {"max_days": None}}}).status_code == 200
+    for bad in ({"TT": "Maybe"}, {"XX": "Skip for now"}, {"max_days": 400}, {"max_days": 2.5}, {"max_days": True}, "Skip"):
+        assert workspace.client.put(url, json={"answers": {"policy": bad}}).status_code == 422, bad
+
+
+def test_lesson_two_checks_read_lesson_one_gut(workspace: SimpleNamespace) -> None:
+    """Lesson 2's meter compares with the gut picks he made in lesson 1."""
+    workspace.client.put("/api/lessons/cs101-01/state", json={"answers": {"gut_picks": [2, 3]}})
+    state = workspace.engine.check_state("cs101-02")
+    assert state["cs101-01:gut_picks"] == [2, 3]
+    assert "cs101-01:gut_picks" not in workspace.client.get("/api/lessons/cs101-02/state").json()["answers"]

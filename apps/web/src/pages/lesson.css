@@ -731,6 +731,121 @@
   border-color: var(--grace-hi);
 }
 
+/* his policy table */
+.lesson-root .policy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.lesson-root .policy .grid {
+  display: grid;
+  grid-template-columns: 118px 1fr 1fr;
+  gap: 12px;
+}
+
+.lesson-root .policy .head {
+  display: flex;
+  align-items: center;
+  font: 600 13.5px/1.25 var(--f-text);
+  color: var(--mist);
+}
+
+.lesson-root .policy .head.col {
+  justify-content: center;
+}
+
+.lesson-root .policy .cell {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(4, 10, 9, 0.85);
+  transition: border-color 0.25s var(--ease);
+}
+
+.lesson-root .policy .cell.set {
+  border-color: rgba(242, 199, 106, 0.42);
+}
+
+.lesson-root .policy .who {
+  margin: 0;
+  min-height: 2.7em;
+  font: 400 12.5px/1.4 var(--f-text);
+  color: var(--mist-2);
+}
+
+.lesson-root .policy .opts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lesson-root .policy .opts button {
+  padding: 8px 11px;
+  text-align: left;
+  border: 1px solid var(--mist-3);
+  border-radius: 6px;
+  font: 500 13.5px/1 var(--f-text);
+  color: var(--mist);
+  transition: all 0.2s var(--ease);
+}
+
+.lesson-root .policy .opts button:hover {
+  border-color: rgba(242, 199, 106, 0.5);
+  color: var(--vellum);
+}
+
+.lesson-root .policy .opts button.on {
+  border-color: transparent;
+  background: linear-gradient(180deg, #f7d98c, #ddae4e);
+  color: #150e05;
+  font-weight: 600;
+}
+
+.lesson-root .policy .age {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(4, 10, 9, 0.85);
+  font: 500 14.5px/1.3 var(--f-text);
+  color: var(--vellum-2);
+}
+
+.lesson-root .policy .age label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.lesson-root .policy .age input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--grace);
+}
+
+.lesson-root .policy .days {
+  width: 58px;
+  padding: 7px 9px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(2, 5, 5, 0.6);
+  color: var(--vellum);
+  font: 600 15px/1 var(--f-code);
+}
+
+.lesson-root .policy .days:disabled {
+  opacity: 0.4;
+}
+
 /* a code sample, large */
 .lesson-root .example {
   margin: 0;

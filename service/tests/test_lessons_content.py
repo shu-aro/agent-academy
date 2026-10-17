@@ -88,3 +88,24 @@ def test_duplicate_fixture_numbers_rejected(tmp_path: Path) -> None:
     (folder / "fixtures/updates.json").write_text(json.dumps([{"n": 1}, {"n": 1}]))
     with pytest.raises(ValueError, match="distinct"):
         index_lessons(tmp_path)
+
+
+def test_lesson_two_policy_block() -> None:
+    """Lesson 2's policy table parses with its verdicts and age field."""
+    lesson = index_lessons(COURSE)["cs101-02"]
+    assert len(lesson.steps) == 10
+    policy = next(b for b in lesson.blocks() if b["kind"] == "policy")
+    assert policy == {"kind": "policy", "save": "policy", "rows": "has_source", "cols": "is_repost",
+                      "verdicts": ["Worth a look", "Needs a source", "Skip for now"], "fresh": "days_ago"}
+
+
+def test_cross_lesson_answers_must_exist(tmp_path: Path) -> None:
+    """A check may read an earlier lesson's answer, but only one that lesson actually declares."""
+    course = tmp_path / "course"
+    shutil.copytree(COURSE, course)
+    manifest = course / "cs101/02-rules-that-compete/manifest.json"
+    data = json.loads(manifest.read_text())
+    data["checks"][2]["state"] = ["cs101-01:no_such_answer"]
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="unknown answer"):
+        index_lessons(course)
