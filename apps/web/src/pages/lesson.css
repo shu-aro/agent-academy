@@ -1,37 +1,1166 @@
-.lesson-hold {
-  min-height: 100%;
-  display: grid;
-  place-content: center;
-  gap: 14px;
-  padding: 40px;
-  text-align: center;
-  background: radial-gradient(900px 600px at 50% 40%, #0b1c19, #030605 70%);
-  font: 400 17px/1.5 var(--f-text);
+/* The lesson screen: a living forest behind a step panel (left) and a stage (right) that shows the updates, a
+   code sample, or his own file and its output. Everything is scoped under .lesson-root, because the Chart's
+   stylesheet uses global class names. */
+
+.lesson-root {
+  --gap: 56px;
+  --panel: 476px;
+  --slab: linear-gradient(180deg, rgba(4, 10, 9, 0.88), rgba(3, 7, 6, 0.93));
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--night);
+  color: var(--vellum);
+  font: 400 16px/1.5 var(--f-text);
+  caret-color: var(--grace);
+}
+
+.lesson-root ::selection {
+  background: rgba(242, 199, 106, 0.85);
+  color: #0b0904;
+}
+
+.lesson-root :focus-visible {
+  outline: 1.5px solid var(--grace);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+.lesson-root button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.lesson-root button:disabled {
+  cursor: default;
+}
+
+.lesson-root .forest {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 0;
+}
+
+.lesson-root kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font: 500 11px/1 var(--f-text);
+  opacity: 0.7;
+}
+
+.lesson-root code {
+  font-family: var(--f-code);
+}
+
+/* ---------- top bar ---------- */
+.lesson-root .lbar {
+  position: absolute;
+  top: 26px;
+  left: var(--gap);
+  right: var(--gap);
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  z-index: 3;
+}
+
+.lesson-root .lbar .place {
+  font: 600 13px/1 var(--f-title);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--grace);
+  text-decoration: none;
+}
+
+.lesson-root .lbar .ltitle {
+  font: 400 14.5px/1 var(--f-text);
+  color: var(--mist-2);
+}
+
+.lesson-root .diamonds {
+  margin-left: auto;
+  display: flex;
+  gap: 9px;
+  align-self: center;
+}
+
+.lesson-root .diamonds button {
+  width: 9px;
+  height: 9px;
+  padding: 0;
+  transform: rotate(45deg);
+  border: 1px solid var(--mist-3);
+  transition: background 0.3s var(--out), border-color 0.3s var(--out), box-shadow 0.3s var(--out);
+}
+
+.lesson-root .diamonds button.done {
+  background: rgba(242, 199, 106, 0.72);
+  border-color: var(--grace);
+}
+
+.lesson-root .diamonds button.now {
+  border-color: var(--grace-hi);
+  background: rgba(242, 199, 106, 0.2);
+  box-shadow: 0 0 12px rgba(242, 199, 106, 0.6);
+}
+
+.lesson-root .diamonds button:not(:disabled):hover {
+  border-color: var(--grace-hi);
+}
+
+/* ---------- the step panel ---------- */
+.lesson-root .panel {
+  position: absolute;
+  left: var(--gap);
+  top: 76px;
+  bottom: 96px;
+  width: var(--panel);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 32px 22px;
+  background: var(--slab);
+  border: 1px solid rgba(29, 52, 49, 0.9);
+  border-radius: 8px;
+  box-shadow: 0 40px 80px -30px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(242, 199, 106, 0.12);
+}
+
+.lesson-root .count {
+  font: 500 12.5px/1 var(--f-text);
+  color: var(--mist-2);
+}
+
+.lesson-root .step-title {
+  margin: 12px 0 0;
+  font: 600 30px/1.15 var(--f-text);
+  letter-spacing: -0.012em;
+  color: var(--vellum);
+  animation: lesson-title 0.7s var(--out) both;
+}
+
+@keyframes lesson-title {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+    filter: blur(6px);
+  }
+}
+
+.lesson-root .rule {
+  display: block;
+  width: 200px;
+  height: 12px;
+  margin: 16px 0 18px -40px;
+  overflow: visible;
+}
+
+.lesson-root .rule path {
+  stroke: rgba(242, 199, 106, 0.38);
+  stroke-width: 1;
+  fill: none;
+}
+
+.lesson-root .rule .gem {
+  fill: var(--grace);
+  stroke: none;
+}
+
+.lesson-root .blocks {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin-right: -10px;
+  padding-right: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(160, 179, 169, 0.25) transparent;
+}
+
+.lesson-root .blocks > * {
+  animation: lesson-rise 0.55s var(--out) both;
+}
+
+.lesson-root .blocks > *:nth-child(2) { animation-delay: 0.06s; }
+.lesson-root .blocks > *:nth-child(3) { animation-delay: 0.12s; }
+.lesson-root .blocks > *:nth-child(4) { animation-delay: 0.18s; }
+.lesson-root .blocks > *:nth-child(n + 5) { animation-delay: 0.24s; }
+
+@keyframes lesson-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.lesson-root .blocks > * + * {
+  margin-top: 16px;
+}
+
+.lesson-root .prose p {
+  margin: 0;
+  font: 400 16.5px/1.6 var(--f-text);
   color: var(--vellum-2);
 }
 
-.lesson-hold .where {
+.lesson-root .prose p + p {
+  margin-top: 12px;
+}
+
+.lesson-root .prose strong {
+  font-weight: 600;
+  color: var(--vellum);
+}
+
+.lesson-root .prose code,
+.lesson-root .predict code,
+.lesson-root .hint code,
+.lesson-root .setup code {
+  font-size: 0.86em;
+  color: var(--grace-hi);
+  background: rgba(242, 199, 106, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+/* inputs */
+.lesson-root .write,
+.lesson-root .predict input,
+.lesson-root .signal input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(2, 5, 5, 0.6);
+  color: var(--vellum);
+  font: 400 16px/1.5 var(--f-text);
+  transition: border-color 0.2s var(--ease);
+}
+
+.lesson-root .write {
+  resize: vertical;
+  min-height: 84px;
+}
+
+.lesson-root .write:focus,
+.lesson-root .predict input:focus,
+.lesson-root .signal input:focus {
+  outline: none;
+  border-color: rgba(242, 199, 106, 0.6);
+}
+
+.lesson-root ::placeholder {
+  color: var(--mist-2);
+}
+
+.lesson-root .predict {
+  display: block;
+  padding: 14px 16px;
+  border: 1px solid rgba(242, 199, 106, 0.18);
+  border-radius: 8px;
+  background: rgba(242, 199, 106, 0.035);
+}
+
+.lesson-root .predict .q {
+  display: block;
+  margin-bottom: 9px;
+  font: 500 15px/1.45 var(--f-text);
+  color: var(--vellum);
+}
+
+.lesson-root .predict input {
+  font-size: 15px;
+  padding: 9px 12px;
+}
+
+.lesson-root .deeper summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  font: 500 14.5px/1 var(--f-text);
+  color: var(--mist);
+}
+
+.lesson-root .deeper summary::-webkit-details-marker {
+  display: none;
+}
+
+.lesson-root .deeper summary::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--mist-2);
+  transform: rotate(45deg);
+  transition: background 0.2s var(--ease);
+}
+
+.lesson-root .deeper[open] summary::before {
+  background: var(--grace);
+  border-color: var(--grace);
+}
+
+.lesson-root .deeper .prose,
+.lesson-root .deeper > div {
+  margin-top: 10px;
+  padding-left: 16px;
+}
+
+.lesson-root .deeper p {
+  margin: 0;
+  font: 400 15px/1.6 var(--f-text);
+  color: var(--mist);
+}
+
+/* actions */
+.lesson-root .act {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border: 1px solid rgba(242, 199, 106, 0.5);
+  border-radius: 6px;
+  background: rgba(242, 199, 106, 0.06);
+  color: var(--grace);
+  font: 600 14.5px/1 var(--f-text);
+  transition: background 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.3s var(--ease);
+}
+
+.lesson-root .act:hover:not(:disabled) {
+  background: rgba(242, 199, 106, 0.13);
+}
+
+.lesson-root .act:disabled {
+  opacity: 0.55;
+}
+
+.lesson-root .act.gold {
+  color: #150e05;
+  border-color: transparent;
+  background: linear-gradient(180deg, #f7d98c, #ddae4e);
+  box-shadow: 0 0 24px rgba(242, 199, 106, 0.18);
+}
+
+.lesson-root .act.gold:hover:not(:disabled) {
+  box-shadow: 0 0 34px rgba(242, 199, 106, 0.38);
+  background: linear-gradient(180deg, #fbe2a3, #e4b75c);
+}
+
+.lesson-root .act.ghost {
+  color: var(--mist);
+  border-color: var(--mist-3);
+  background: none;
+}
+
+.lesson-root .link {
+  padding: 0;
+  font: 500 13.5px/1 var(--f-text);
+  color: var(--mist);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* setup, shell, snippets, task */
+.lesson-root .setup {
+  font: 400 15px/1.5 var(--f-text);
+  color: var(--mist);
+}
+
+.lesson-root .setup p {
+  margin: 0 0 12px;
+}
+
+.lesson-root .setup.ok {
+  color: var(--moss);
+}
+
+.lesson-root .shell pre,
+.lesson-root .snippet {
+  margin: 0;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: rgba(2, 6, 6, 0.75);
+  font: 400 13.5px/1.75 var(--f-code);
+  color: var(--vellum);
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.lesson-root .shell pre i {
+  font-style: normal;
+  color: var(--mist-3);
+  user-select: none;
+}
+
+.lesson-root .shell .act {
+  margin-top: 10px;
+}
+
+.lesson-root .task {
+  padding: 14px 16px;
+  border: 1px solid rgba(218, 143, 58, 0.35);
+  border-radius: 8px;
+  background: rgba(218, 143, 58, 0.05);
+}
+
+.lesson-root .task .badge {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 4px 9px;
+  border: 1px solid rgba(218, 143, 58, 0.55);
+  border-radius: 999px;
+  font: 600 12px/1 var(--f-text);
+  color: var(--ember);
+}
+
+.lesson-root .task p {
+  margin: 0;
+  font: 400 15px/1.55 var(--f-text);
+  color: var(--vellum-2);
+}
+
+/* signal */
+.lesson-root .signal {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(2, 5, 5, 0.45);
+}
+
+.lesson-root .signal label span,
+.lesson-root .signal .lbl {
+  display: block;
+  margin: 0 0 7px;
+  font: 500 13px/1 var(--f-text);
+  color: var(--mist);
+}
+
+.lesson-root .signal input {
+  font-family: var(--f-code);
+  font-size: 14.5px;
+}
+
+.lesson-root .signal .lbl {
+  margin-top: 14px;
+}
+
+.lesson-root .tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lesson-root .tags button {
+  padding: 7px 11px;
+  border: 1px solid var(--mist-3);
+  border-radius: 999px;
+  font: 500 13.5px/1 var(--f-text);
+  color: var(--mist);
+  transition: all 0.2s var(--ease);
+}
+
+.lesson-root .tags button b {
+  font-weight: 600;
+  margin-right: 4px;
+  color: var(--mist-2);
+}
+
+.lesson-root .tags button.on {
+  border-color: var(--grace);
+  color: var(--grace-hi);
+  background: rgba(242, 199, 106, 0.1);
+}
+
+.lesson-root .signal .hint,
+.lesson-root .signal .warn {
+  margin: 12px 0 0;
+  font: 400 13.5px/1.5 var(--f-text);
+  color: var(--mist);
+}
+
+.lesson-root .signal .warn {
+  color: var(--blood);
+}
+
+.lesson-root .signal .link {
+  margin-top: 12px;
+}
+
+/* check */
+.lesson-root .check .results {
+  margin-top: 14px;
+}
+
+.lesson-root .check .pass,
+.lesson-root .check .fail,
+.lesson-root .locked,
+.lesson-root .meter.plain {
+  margin: 0;
+  font: 500 15px/1.5 var(--f-text);
+}
+
+.lesson-root .check .pass {
+  color: var(--moss);
+}
+
+.lesson-root .check .fail {
+  color: #e9a593;
+}
+
+.lesson-root .stones {
+  display: flex;
+  gap: 12px;
+  margin: 16px 0 12px;
+}
+
+.lesson-root .stone {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 14px/1 var(--f-text);
+  border: 1px solid #22403b;
+}
+
+.lesson-root .stone.agree {
+  color: #0b0904;
+  background: radial-gradient(circle at 40% 35%, #fff1c8, #f2c76a 55%, #9c6a22);
+  border-color: var(--grace-hi);
+  box-shadow: 0 0 22px rgba(242, 199, 106, 0.55);
+}
+
+.lesson-root .stone.split {
+  color: var(--ember);
+  background: radial-gradient(circle at 40% 35%, #1a2d29, #08110f 70%);
+  border-color: var(--ember);
+  box-shadow: inset 0 0 12px rgba(218, 143, 58, 0.45);
+}
+
+.lesson-root .meter {
+  margin: 0;
+  font: 400 15px/1.5 var(--f-text);
+  color: var(--vellum-2);
+}
+
+.lesson-root .meter b {
+  margin-right: 10px;
+  font-weight: 600;
+  color: var(--grace);
+}
+
+.lesson-root .locked {
+  color: var(--mist);
+}
+
+/* back and next */
+.lesson-root .steps-nav {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(160, 179, 169, 0.12);
+}
+
+.lesson-root .steps-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font: 500 15.5px/1 var(--f-text);
+  color: var(--mist);
+  transition: color 0.2s var(--ease);
+}
+
+.lesson-root .steps-nav .fwd {
+  color: var(--grace);
+}
+
+.lesson-root .steps-nav button:hover:not(:disabled) {
+  color: var(--grace-hi);
+}
+
+.lesson-root .steps-nav button:disabled {
+  opacity: 0.38;
+}
+
+.lesson-root .steps-nav .why {
+  font: 400 13px/1.3 var(--f-text);
+  color: var(--ember);
+}
+
+/* ---------- the stage ---------- */
+.lesson-root .stage {
+  position: absolute;
+  left: calc(var(--gap) + var(--panel) + 36px);
+  right: var(--gap);
+  top: 76px;
+  bottom: 96px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.lesson-root.stage-work .stage {
+  justify-content: stretch;
+}
+
+/* update cards (also styles the ghost that flies into the code) */
+.lesson-root .cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.lesson-root .ucard,
+.ucard.morph-ghost {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-sizing: border-box;
+  padding: 16px 18px 15px;
+  text-align: left;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(19, 38, 34, 0.72), rgba(8, 20, 19, 0.8));
+  color: var(--vellum);
+  font-family: var(--f-text);
+  transition: border-color 0.25s var(--ease), opacity 0.25s var(--ease), box-shadow 0.3s var(--ease), transform 0.25s var(--out);
+}
+
+.ucard.morph-ghost {
+  position: fixed;
+  z-index: 30;
+  pointer-events: none;
+  margin: 0;
+  border-color: rgba(255, 235, 179, 0.85);
+  box-shadow: 0 0 50px -6px rgba(242, 199, 106, 0.6);
+}
+
+.lesson-root .ucard .co,
+.ucard.morph-ghost .co {
+  display: flex;
+  justify-content: space-between;
+  font: 600 12px/1 var(--f-text);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mist);
+}
+
+.lesson-root .ucard .co em,
+.ucard.morph-ghost .co em {
+  font: 400 12.5px/1 var(--f-code);
+  font-style: normal;
+  letter-spacing: 0;
+  color: var(--mist-3);
+}
+
+.lesson-root .ucard .hl,
+.ucard.morph-ghost .hl {
+  font: 500 17px/1.32 var(--f-text);
+  color: var(--vellum);
+}
+
+.lesson-root .ucard .src,
+.ucard.morph-ghost .src {
+  font: 400 13px/1.35 var(--f-text);
+  color: var(--mist-2);
+}
+
+.lesson-root .ucard .verdict {
+  margin-top: 2px;
+  font: 600 12.5px/1 var(--f-text);
+  color: var(--mist-3);
+}
+
+.lesson-root .ucard.yes {
+  border-color: rgba(242, 199, 106, 0.62);
+  box-shadow: 0 0 0 1px rgba(242, 199, 106, 0.12), 0 0 30px -8px rgba(242, 199, 106, 0.4);
+}
+
+.lesson-root .ucard.yes .verdict {
+  color: var(--grace);
+}
+
+.lesson-root .ucard.no {
+  opacity: 0.5;
+}
+
+.lesson-root .choosing .ucard {
+  cursor: pointer;
+}
+
+.lesson-root .choosing .ucard:hover {
+  border-color: rgba(160, 179, 169, 0.5);
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+.lesson-root .choosing .ucard.yes:hover {
+  border-color: var(--grace-hi);
+}
+
+/* a code sample, large */
+.lesson-root .example {
+  margin: 0;
+  padding: 26px 30px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--slab);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(242, 199, 106, 0.14);
+  font: 400 15.5px/1.85 var(--f-code);
+  color: var(--vellum);
+  white-space: pre;
+  overflow: auto;
+}
+
+.lesson-root .example.text {
+  font-size: 14px;
+  color: var(--vellum-2);
+}
+
+.lesson-root .example span {
+  border-radius: 3px;
+}
+
+/* his file and its output */
+.lesson-root .work {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(150px, 34%);
+  gap: 14px;
+  height: 100%;
+}
+
+.lesson-root .editor,
+.lesson-root .term {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--slab);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(242, 199, 106, 0.14);
+  overflow: hidden;
+}
+
+.lesson-root .editor .bar,
+.lesson-root .term .bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--line);
+  font: 400 12.5px/1 var(--f-code);
+  color: var(--mist);
+}
+
+.lesson-root .term .bar span {
+  font-family: var(--f-text);
+  font-weight: 500;
+}
+
+.lesson-root .term .bar button {
+  font: 500 12.5px/1 var(--f-text);
+  color: var(--mist-2);
+}
+
+.lesson-root .editor .save {
+  font-family: var(--f-text);
+  color: var(--mist-2);
+}
+
+.lesson-root .editor .save.error {
+  color: var(--blood);
+}
+
+.lesson-root .cm-host {
+  flex: 1;
+  min-height: 0;
+}
+
+.lesson-root .cm-host .cm-editor {
+  height: 100%;
+}
+
+.lesson-root .editor .notice {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 9px 18px;
+  font: 400 13.5px/1.4 var(--f-text);
+  color: var(--grace-hi);
+  background: rgba(242, 199, 106, 0.08);
+}
+
+.lesson-root .editor .missing {
+  margin: 24px;
+  color: var(--mist);
+}
+
+.lesson-root .term .out {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px 18px 16px;
+  font: 400 13.5px/1.7 var(--f-code);
+}
+
+.lesson-root .term .empty {
+  margin: 0;
+  font-family: var(--f-text);
+  font-size: 14px;
+  color: var(--mist-2);
+}
+
+.lesson-root .term .run + .run {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(160, 179, 169, 0.12);
+}
+
+.lesson-root .term .cmd {
+  margin: 0;
+  color: var(--mist);
+}
+
+.lesson-root .term .cmd i {
+  font-style: normal;
+  color: var(--mist-3);
+}
+
+.lesson-root .term pre {
+  margin: 4px 0 0;
+  font: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.lesson-root .term .stdout {
+  color: var(--vellum);
+}
+
+.lesson-root .term .stderr {
+  color: #d9998a;
+}
+
+.lesson-root .term .stderr mark {
+  color: #ffe0d6;
+  background: rgba(208, 103, 79, 0.22);
+  border-radius: 3px;
+  padding: 1px 3px;
+}
+
+.lesson-root .term .read {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font: 600 11.5px/1.4 var(--f-text);
+  color: #150e05;
+  background: var(--grace);
+  vertical-align: 1px;
+}
+
+/* syntax tokens, shared by the editor and the samples */
+.lesson-root .tok-keyword { color: var(--ember); }
+.lesson-root .tok-string { color: var(--moss); }
+.lesson-root .tok-bool,
+.lesson-root .tok-number { color: var(--grace); }
+.lesson-root .tok-comment { color: #6b8279; font-style: italic; }
+.lesson-root .tok-operator,
+.lesson-root .tok-punctuation { color: var(--mist); }
+.lesson-root .tok-variableName { color: var(--vellum); }
+
+/* ---------- Claude Code, the tutor ---------- */
+.lesson-root .tutor {
+  position: absolute;
+  left: calc(var(--gap) + var(--panel) + 36px);
+  right: var(--gap);
+  bottom: 26px;
+  z-index: 4;
+}
+
+.lesson-root .ask {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(3, 7, 6, 0.94);
+  box-shadow: 0 -20px 50px rgba(2, 4, 3, 0.6);
+  transition: border-color 0.2s var(--ease);
+}
+
+.lesson-root .ask:focus-within {
+  border-color: rgba(242, 199, 106, 0.5);
+}
+
+.lesson-root .ask input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  color: var(--vellum);
+  font: 400 15.5px/1.3 var(--f-text);
+  outline: none;
+}
+
+.lesson-root .ask button {
+  display: grid;
+  place-items: center;
+  min-width: 52px;
+  height: 34px;
+  color: var(--grace);
+}
+
+.lesson-root .ask button:disabled {
+  color: var(--mist-3);
+}
+
+.lesson-root .talk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 60px;
+  max-height: min(52vh, 460px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(3, 7, 6, 0.97);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.7);
+  animation: lesson-rise 0.35s var(--out) both;
+}
+
+.lesson-root .talk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 18px;
+  border-bottom: 1px solid var(--line);
+  font: 500 13px/1 var(--f-text);
+  color: var(--mist);
+}
+
+.lesson-root .talk-head button {
+  font: 500 13px/1 var(--f-text);
+  color: var(--mist-2);
+}
+
+.lesson-root .talk-list {
+  overflow-y: auto;
+  padding: 14px 18px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(160, 179, 169, 0.25) transparent;
+}
+
+.lesson-root .talk-list .you {
+  margin: 0 0 12px auto;
+  width: fit-content;
+  max-width: 82%;
+  padding: 9px 13px;
+  border-radius: 8px;
+  background: rgba(242, 199, 106, 0.09);
+  font: 500 15px/1.45 var(--f-text);
+  color: var(--vellum);
+}
+
+.lesson-root .talk-list .ans {
+  margin: 0 0 16px;
+}
+
+.lesson-root .talk-list .ans p {
+  margin: 0;
+  font: 400 15.5px/1.62 var(--f-text);
+  color: var(--vellum-2);
+}
+
+.lesson-root .talk-list .ans p + p {
+  margin-top: 10px;
+}
+
+.lesson-root .talk-list .ans code {
+  font-size: 0.86em;
+  color: var(--grace-hi);
+  background: rgba(242, 199, 106, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.lesson-root .talk-list .err {
+  margin: 0;
+  font: 500 14px/1.4 var(--f-text);
+  color: var(--blood);
+}
+
+.lesson-root .thinking {
+  display: inline-block;
+  width: 26px;
+  height: 8px;
+  background: radial-gradient(circle, var(--grace) 2px, transparent 2.5px) 0 50% / 9px 8px repeat-x;
+  animation: lesson-think 1.2s steps(3) infinite;
+  opacity: 0.8;
+}
+
+@keyframes lesson-think {
+  from {
+    clip-path: inset(0 66% 0 0);
+  }
+  to {
+    clip-path: inset(0 -10% 0 0);
+  }
+}
+
+/* ---------- kindle, loading, failure ---------- */
+.lesson-root .kindle {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 170px;
+  margin-top: -85px;
+  z-index: 20;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(3, 6, 5, 0.93) 18%, rgba(3, 6, 5, 0.93) 82%, transparent);
+  animation: lesson-kindle 6s var(--ease) both;
+}
+
+.lesson-root .kindle::before,
+.lesson-root .kindle::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(242, 199, 106, 0.85), transparent);
+}
+
+.lesson-root .kindle::before {
+  top: 0;
+}
+
+.lesson-root .kindle::after {
+  bottom: 0;
+}
+
+.lesson-root .kindle h2 {
+  margin: 0;
+  font: 600 54px/1 var(--f-title);
+  letter-spacing: 0.32em;
+  margin-right: -0.32em;
+  text-transform: uppercase;
+  color: var(--grace);
+  text-shadow: 0 0 34px rgba(242, 199, 106, 0.55);
+  animation: lesson-kindle-track 2.6s var(--out) both;
+}
+
+.lesson-root .kindle p {
+  margin: 16px 0 0;
+  font: 400 17px/1 var(--f-text);
+  color: var(--vellum-2);
+}
+
+.lesson-root .kindle .sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 40%, rgba(255, 235, 179, 0.18) 50%, transparent 60%) 120% 0 / 250% 100%;
+  animation: lesson-sweep 1.9s var(--ease) 0.3s both;
+}
+
+@keyframes lesson-kindle {
+  0% { opacity: 0; }
+  14%, 78% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes lesson-kindle-track {
+  from { letter-spacing: 0.6em; }
+}
+
+@keyframes lesson-sweep {
+  to { background-position: -20% 0; }
+}
+
+.lesson-root .loading {
+  position: absolute;
+  left: var(--gap);
+  top: 90px;
+  z-index: 2;
+  color: var(--mist);
+}
+
+.lesson-root .lesson-msg {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  padding: 40px;
+  text-align: center;
+}
+
+.lesson-root .lesson-msg .where {
+  margin: 0;
   font: 600 13px/1 var(--f-title);
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--grace);
 }
 
-.lesson-hold h1 {
-  font: 600 44px/1 var(--f-title);
-  letter-spacing: 0.03em;
-  color: var(--vellum);
+.lesson-root .lesson-msg h1 {
+  margin: 0;
+  font: 600 34px/1.2 var(--f-text);
 }
 
-.lesson-hold a {
+.lesson-root .lesson-msg p {
+  margin: 0;
+  max-width: 46ch;
+  color: var(--mist);
+}
+
+.lesson-root .lesson-msg a {
   justify-self: center;
-  margin-top: 10px;
+  margin-top: 8px;
   color: var(--grace);
-  text-decoration: none;
   font-weight: 500;
+  text-decoration: none;
 }
 
-.lesson-hold a:focus-visible {
-  outline: 1.5px solid var(--grace);
-  outline-offset: 4px;
+/* narrower windows: the stage drops under the panel */
+@media (max-width: 1180px) {
+  .lesson-root {
+    --gap: 28px;
+    --panel: 420px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-root *,
+  .lesson-root *::before,
+  .lesson-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition: none !important;
+  }
 }
