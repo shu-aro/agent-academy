@@ -293,6 +293,23 @@ def test_serve_writes_a_private_token(tmp_path: Path, monkeypatch: pytest.Monkey
         assert served.get("/api/resume").status_code == 401
 
 
+def test_serve_keeps_a_private_token_across_restarts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A restart reuses the private token, so an open window keeps working; a token anyone else can read is replaced."""
+    monkeypatch.setattr("academy.api.uvicorn.run", lambda app, host, port: None)
+    serve(host="127.0.0.1", port=8765, data_dir=tmp_path)
+    token_file = tmp_path / "session-token"
+    first = token_file.read_text()
+    serve(host="127.0.0.1", port=8765, data_dir=tmp_path)
+    assert token_file.read_text() == first
+    token_file.chmod(0o644)
+    serve(host="127.0.0.1", port=8765, data_dir=tmp_path)
+    assert token_file.read_text() != first and token_file.stat().st_mode & 0o777 == 0o600
+    token_file.write_text("short")
+    token_file.chmod(0o600)
+    serve(host="127.0.0.1", port=8765, data_dir=tmp_path)
+    assert len(token_file.read_text()) == 43
+
+
 def test_brief_notes_carry_their_source(client: TestClient, ids: dict[str, int]) -> None:
     """Each note names the saved page it came from, and a note he told us has no page behind it."""
     notes = {o["id"]: o for o in client.get("/api/brief/HeyClicky", headers=auth()).json()["observations"]}

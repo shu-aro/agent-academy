@@ -11,8 +11,10 @@ from __future__ import annotations
 import hmac
 import json
 import os
+import re
 import secrets
 import sqlite3
+import stat
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime
@@ -384,6 +386,21 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str,
     return app
 
 
+def _existing_token(path: Path) -> str | None:
+    """Keep the token across restarts, so an open Academy window survives an update. Only a private (0600),
+    regular, well-formed token file is reused; anything else gets a fresh token."""
+    try:
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError:
+        return None
+    with os.fdopen(descriptor, "r", encoding="utf-8") as handle:
+        info = os.fstat(handle.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_mode & 0o077 or info.st_uid != os.getuid():
+            return None
+        token = handle.read(100).strip()
+    return token if re.fullmatch(r"[A-Za-z0-9_-]{43}", token) else None
+
+
 def serve(*, host: str = "127.0.0.1", port: int = 8765, data_dir: Path, web_dir: Path | None = None) -> None:
     """Run the API and the built site on the loopback interface with a fresh session token in the
     data directory, which only its owner can open."""
@@ -392,12 +409,14 @@ def serve(*, host: str = "127.0.0.1", port: int = 8765, data_dir: Path, web_dir:
     data_dir = Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
     os.chmod(data_dir, 0o700)
-    token = secrets.token_urlsafe(32)
     token_path = data_dir / "session-token"
-    descriptor = os.open(token_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
-    os.fchmod(descriptor, 0o600)
-    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-        handle.write(token)
+    token = _existing_token(token_path)
+    if token is None:
+        token = secrets.token_urlsafe(32)
+        descriptor = os.open(token_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        os.fchmod(descriptor, 0o600)
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(token)
     db_path = data_dir / "academy.sqlite"
     with _db(db_path) as conn:
         apply_schema(conn)

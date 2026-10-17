@@ -23,7 +23,9 @@ def test_routes_token_content_and_state(workspace: SimpleNamespace) -> None:
     assert listing == [{"id": "cs101-01", "course": "CS101", "title": "Which updates deserve a look?",
                         "build": "scout", "step_count": 11, "step": 0, "done": False},
                        {"id": "cs101-02", "course": "CS101", "title": "Rules that compete",
-                        "build": "scout", "step_count": 9, "step": 0, "done": False}]
+                        "build": "scout", "step_count": 9, "step": 0, "done": False},
+                       {"id": "cs101-03", "course": "CS101", "title": "An update is a record",
+                        "build": "scout", "step_count": 10, "step": 0, "done": False}]
     content = client.get(PREFIX).json()
     assert set(content) == {"id", "course", "title", "build", "learner_repo", "targets", "concepts", "steps"}
     assert client.get(PREFIX + "/state").json() == {"step": 0, "answers": {}, "last_check": None, "done": False}
@@ -252,3 +254,12 @@ def test_lesson_two_checks_read_lesson_one_gut(workspace: SimpleNamespace) -> No
     state = workspace.engine.check_state("cs101-02")
     assert state["cs101-01:gut_picks"] == [2, 3]
     assert "cs101-01:gut_picks" not in workspace.client.get("/api/lessons/cs101-02/state").json()["answers"]
+
+
+def test_decide_answers_must_be_an_option(workspace: SimpleNamespace) -> None:
+    """A decision saves only as one of the lesson's options (or null to clear)."""
+    url = "/api/lessons/cs101-03/state"
+    assert workspace.client.put(url, json={"answers": {"no_date": "Mark it Needs a source"}}).status_code == 200
+    assert workspace.client.put(url, json={"answers": {"no_date": None}}).status_code == 200
+    for bad in ("Maybe later", 3, ["Mark it Needs a source"]):
+        assert workspace.client.put(url, json={"answers": {"no_date": bad}}).status_code == 422, bad

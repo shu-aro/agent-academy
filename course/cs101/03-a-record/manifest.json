@@ -1,0 +1,94 @@
+{
+  "id": "cs101-03",
+  "course": "CS101",
+  "title": "An update is a record",
+  "version": 1,
+  "build": "scout",
+  "learner_repo": "~/builds/scout",
+  "starter": "starter/",
+  "targets": [
+    "scout.py"
+  ],
+  "fixtures": "fixtures/",
+  "summary": "One update becomes one record: a dictionary, missing fields and .get, and Scout's call written into it.",
+  "concepts": {
+    "dictionaries": "L2",
+    "keys": "L2",
+    "missing-keys": "L2",
+    "changing-records": "L2"
+  },
+  "checks": [
+    {
+      "id": "follows_policy",
+      "kind": "pytest",
+      "test": "checks/test_lesson.py::test_rule_follows_your_policy",
+      "state": [
+        "cs101-02:policy",
+        "no_date"
+      ],
+      "on_fail": "Your code and your policy disagree."
+    },
+    {
+      "id": "writes_verdict",
+      "kind": "pytest",
+      "test": "checks/test_lesson.py::test_verdict_is_in_the_record",
+      "on_fail": "Scout looked inside update and didn't find the verdict there.",
+      "state": [
+        "cs101-02:policy",
+        "no_date"
+      ]
+    },
+    {
+      "id": "decides",
+      "kind": "pytest",
+      "test": "checks/test_lesson.py::test_rule_decides_every_update",
+      "on_fail": "Scout couldn't get one clear verdict for every real update."
+    },
+    {
+      "id": "gut_meter",
+      "kind": "pytest",
+      "role": "compare",
+      "test": "checks/test_lesson.py::test_scout_agrees_with_gut",
+      "state": [
+        "cs101-01:gut_picks"
+      ],
+      "on_fail": ""
+    }
+  ],
+  "hints": {
+    "follows_policy": [
+      "Read the message: it names the exact kind of update where your code and your policy disagree.",
+      "For the undated case, use update.get(\"days_ago\", default) with a default that matches your decision.",
+      "Too old to bother: update.get(\"days_ago\", 999). Judge by table: update.get(\"days_ago\", 0). Needs a source: check \"days_ago\" not in update first."
+    ]
+  },
+  "terms": [
+    "dictionary",
+    "record",
+    "key",
+    "value",
+    "KeyError",
+    ".get",
+    "default"
+  ],
+  "evidence": [
+    {
+      "concept": "dictionaries",
+      "kind": "check",
+      "from": "follows_policy",
+      "zone": "hands"
+    },
+    {
+      "concept": "missing-keys",
+      "kind": "check",
+      "from": "follows_policy",
+      "zone": "hands"
+    },
+    {
+      "concept": "changing-records",
+      "kind": "check",
+      "from": "writes_verdict",
+      "zone": "hands"
+    }
+  ]
+}

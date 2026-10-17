@@ -111,3 +111,14 @@ def test_cross_lesson_answers_must_exist(tmp_path: Path) -> None:
     manifest.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="unknown answer"):
         index_lessons(course)
+
+
+def test_lesson_three_decide_block() -> None:
+    """Lesson 3's no-date decision parses with its prompt-free options, and its update 4 has no date."""
+    lesson = index_lessons(COURSE)["cs101-03"]
+    assert len(lesson.steps) == 10
+    decide = next(b for b in lesson.blocks() if b["kind"] == "decide")
+    assert decide["save"] == "no_date" and decide["options"] == [
+        "Too old to bother: skip it", "Judge it by my table anyway", "Mark it Needs a source"]
+    cards = next(b for b in lesson.blocks() if b["kind"] == "cards")
+    assert "days_ago" not in next(u for u in cards["items"] if u["n"] == 4)

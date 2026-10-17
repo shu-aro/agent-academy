@@ -1,0 +1,17 @@
+#!/bin/zsh
+# Build Academy.app (a native window around the local Academy) into ~/Applications. Needs only the Command Line
+# Tools' swiftc. The icon comes from apps/mac/Academy.icns.
+set -euo pipefail
+ROOT="${0:A:h:h}"
+OUT="$HOME/Applications/Academy.app"
+BUILD=$(mktemp -d)
+swiftc -O -o "$BUILD/Academy" "$ROOT/apps/mac/Academy.swift" -framework AppKit -framework WebKit
+rm -rf "$OUT"
+mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
+cp "$BUILD/Academy" "$OUT/Contents/MacOS/Academy"
+cp "$ROOT/apps/mac/Info.plist" "$OUT/Contents/Info.plist"
+cp "$ROOT/apps/mac/Academy.icns" "$OUT/Contents/Resources/Academy.icns"
+codesign --force --deep --sign - "$OUT" >/dev/null 2>&1
+rm -rf "$BUILD"
+touch "$OUT"
+echo "Built $OUT"
