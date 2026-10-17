@@ -1,0 +1,22 @@
+[
+  {
+    "n": 1,
+    "company": "Tallyhaus",
+    "headline": "Launches self-serve plan for teams under 20",
+    "source_label": "company blog",
+    "posted": "2 days ago",
+    "has_source": true,
+    "is_repost": false,
+    "days_ago": 2
+  },
+  {
+    "n": 5,
+    "company": "Tallyhaus",
+    "headline": "Launches self-serve plan for teams under 20",
+    "source_label": "aggregator newsletter",
+    "posted": "3 weeks ago",
+    "has_source": true,
+    "is_repost": true,
+    "days_ago": 21
+  }
+]

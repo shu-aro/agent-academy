@@ -98,7 +98,8 @@ def _block(header: str, code: str, folder: Path, manifest: dict[str, Any],
         "predict": (0, set(), set()), "deeper": (0, set(), set()), "setup": (1, set(), set()),
         "signal": (1, {"save"}, {"save"}), "task": (1, {"file"}, {"file"}),
         "map": (0, {"practised"}, {"practised"}),
-        "policy": (0, {"save", "rows", "cols", "verdicts"}, {"save", "rows", "cols", "verdicts", "fresh"}),
+        "policy": (1, {"save", "rows", "cols", "verdicts"}, {"save", "rows", "cols", "verdicts", "fresh"}),
+        "decide": (0, {"save", "options"}, {"save", "options"}),
     }
     if kind == "check":
         checks = {c["id"]: c for c in manifest["checks"]}
@@ -113,16 +114,21 @@ def _block(header: str, code: str, folder: Path, manifest: dict[str, Any],
     if any(not args[k] for k in required):
         raise ValueError(f"empty required argument for {kind}")
     block: dict[str, Any] = {"kind": kind}
-    if kind in {"cards", "choose", "signal"}:
+    if kind in {"cards", "choose", "signal", "policy"}:
         block.update(src=pos[0], items=_fixture(folder, pos[0]))
-        if kind in {"choose", "signal"}:
+        if kind in {"choose", "signal", "policy"}:
             if not isinstance(block["items"], list) or any(not isinstance(item, dict) for item in block["items"]):
                 raise ValueError("answer fixture must contain a list of records")
             numbers = [item.get("n") for item in block["items"]]
             if any(type(n) is not int for n in numbers) or len(set(numbers)) != len(numbers):
                 raise ValueError("answer fixtures need distinct integer n fields")
-    if kind in {"choose", "write", "signal", "policy"}:
+    if kind in {"choose", "write", "signal", "policy", "decide"}:
         block["save"] = args["save"]
+    if kind == "decide":
+        options = args["options"].split("|")
+        if len(options) < 2 or len(set(options)) != len(options) or any(not o.strip() for o in options):
+            raise ValueError("decide needs two or more distinct options")
+        block.update(options=options, prompt=code)
     if kind == "policy":
         verdicts = args["verdicts"].split("|")
         names = [args["rows"], args["cols"]] + ([args["fresh"]] if args.get("fresh") else [])

@@ -11,7 +11,7 @@ const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** The six updates as cards. With onToggle, each one flips between "worth a look" and "skip". */
 export function CardGrid({ items, picks, onToggle }: { items: Update[]; picks?: number[]; onToggle?: (n: number) => void }) {
   return (
-    <div className={`cards${onToggle ? " choosing" : ""}`} role={onToggle ? "group" : undefined} aria-label={onToggle ? "Mark the updates worth a look" : undefined}>
+    <div className={`cards${onToggle ? " choosing" : ""}${items.length < 3 ? " pair" : ""}`} role={onToggle ? "group" : undefined} aria-label={onToggle ? "Mark the updates worth a look" : undefined}>
       {items.map((u) => {
         const yes = picks?.includes(u.n) ?? false;
         const state = picks ? (yes ? "yes" : picks.length ? "no" : "") : "";
@@ -358,7 +358,7 @@ function PolicyRow({ r, block, value, which, onPick }: { r: boolean; block: Of<"
         const here = which(r, c);
         return (
           <div key={cell} className={`cell${value[cell] ? " set" : ""}`}>
-            <p className="who">{here.length ? here.map((u) => `${u.n} ${u.company}`).join(" · ") : "None of today's six, but it will happen"}</p>
+            <p className="who">{here.length ? here.map((u) => `${u.n} ${u.company}`).join(" · ") : "None of today's six. It'll turn up one day, so decide now."}</p>
             <div className="opts" role="radiogroup" aria-label={`${say(block.rows, r)}, ${say(block.cols, c)}`}>
               {block.verdicts.map((v) => (
                 <button key={v} type="button" role="radio" aria-checked={value[cell] === v} className={value[cell] === v ? "on" : ""} onClick={() => onPick(cell, v)}>
@@ -370,5 +370,25 @@ function PolicyRow({ r, block, value, which, onPick }: { r: boolean; block: Of<"
         );
       })}
     </>
+  );
+}
+
+/** One decision, one of a few options. */
+export function Decide({ block, value, onSave }: { block: Of<"decide">; value: string | null; onSave: (v: string) => void }) {
+  return (
+    <div className="decide">
+      {block.prompt ? (
+        <p className="q">
+          <Inline text={block.prompt} />
+        </p>
+      ) : null}
+      <div className="opts" role="radiogroup" aria-label={block.prompt || "Your decision"}>
+        {block.options.map((o) => (
+          <button key={o} type="button" role="radio" aria-checked={value === o} className={value === o ? "on" : ""} onClick={() => onSave(o)}>
+            {o}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

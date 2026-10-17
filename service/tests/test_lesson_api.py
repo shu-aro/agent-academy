@@ -23,7 +23,7 @@ def test_routes_token_content_and_state(workspace: SimpleNamespace) -> None:
     assert listing == [{"id": "cs101-01", "course": "CS101", "title": "Which updates deserve a look?",
                         "build": "scout", "step_count": 11, "step": 0, "done": False},
                        {"id": "cs101-02", "course": "CS101", "title": "Rules that compete",
-                        "build": "scout", "step_count": 10, "step": 0, "done": False}]
+                        "build": "scout", "step_count": 9, "step": 0, "done": False}]
     content = client.get(PREFIX).json()
     assert set(content) == {"id", "course", "title", "build", "learner_repo", "targets", "concepts", "steps"}
     assert client.get(PREFIX + "/state").json() == {"step": 0, "answers": {}, "last_check": None, "done": False}

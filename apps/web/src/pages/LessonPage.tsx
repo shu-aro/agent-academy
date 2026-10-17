@@ -6,7 +6,7 @@ import { ApiError, api } from "../api";
 import CodeEditor from "../lesson/CodeEditor";
 import { ForestBackdrop } from "../lesson/ForestBackdrop";
 import Tutor from "../lesson/Tutor";
-import { CardGrid, CheckBlock, Deeper, InlineCode, PolicyTable, Predict, Setup, Shell, SignalBlock, Task, WriteBox } from "../lesson/blocks";
+import { CardGrid, CheckBlock, Decide, Deeper, InlineCode, PolicyTable, Predict, Setup, Shell, SignalBlock, Task, WriteBox } from "../lesson/blocks";
 import { Highlighted, Prose } from "../lesson/text";
 import type { Block, CheckReport, Lesson, LessonState, Policy, RunResult, Signal, Step, Update } from "../lesson/types";
 import "./lesson.css";
@@ -21,20 +21,27 @@ const typing = (t: EventTarget | null) =>
 
 /** What the right side shows at a step. Once the lesson reaches his editor it stays there, except for cards and
  *  plain-text previews; before that, a Python sample is shown large on its own. Steps with neither inherit. */
-function stageAt(steps: Step[], index: number): { stage: Stage; example: Of<"python"> | Of<"text"> | null } {
+function stageAt(
+  steps: Step[],
+  index: number,
+): { stage: Stage; example: Of<"python"> | Of<"text"> | null; cards: Of<"cards"> | Of<"choose"> | null } {
   let stage: Stage = "cards", example: Of<"python"> | Of<"text"> | null = null, reachedWork = false;
+  let cards: Of<"cards"> | Of<"choose"> | null = null;
   for (let i = 0; i <= index; i++) {
     const blocks = steps[i]?.blocks ?? [];
     const text = blocks.find((b): b is Of<"text"> => b.kind === "text");
     const py = blocks.find((b): b is Of<"python"> => b.kind === "python");
     if (blocks.some((b) => WORK.has(b.kind))) (stage = "work"), (reachedWork = true);
     else if (blocks.some((b) => b.kind === "policy")) stage = "policy";
-    else if (blocks.some((b) => b.kind === "cards" || b.kind === "choose")) stage = "cards";
+    else if (blocks.some((b) => b.kind === "cards" || b.kind === "choose")) {
+      stage = "cards";
+      cards = blocks.find((b): b is Of<"choose"> => b.kind === "choose") ?? blocks.find((b): b is Of<"cards"> => b.kind === "cards") ?? null;
+    }
     else if (text) (stage = "example"), (example = text);
     else if (py && !reachedWork) (stage = "example"), (example = py);
     else if (reachedWork) stage = "work";
   }
-  return { stage, example: stage === "example" ? example : null };
+  return { stage, example: stage === "example" ? example : null, cards: stage === "cards" ? cards : null };
 }
 
 /** "Values, booleans and if/else practised." from the closing map block. */
@@ -172,6 +179,8 @@ export default function LessonPage() {
       const pol = (answers[policyHere.save] ?? {}) as Policy;
       return (["TT", "TF", "FT", "FF"] as const).every((c) => pol[c]) ? null : "Pick a verdict for all four boxes.";
     }
+    const decision = current?.blocks.find((b): b is Of<"decide"> => b.kind === "decide");
+    if (decision && typeof answers[decision.save] !== "string") return "Make your call first.";
     if (!choose) return null;
     const mine = picks(choose.save), n = choose.items.length;
     if (mine.length < choose.min_each) return "Mark at least one worth a look.";
@@ -196,7 +205,10 @@ export default function LessonPage() {
     [lesson, step, blocked, put],
   );
 
-  const { stage, example } = useMemo(() => (lesson ? stageAt(lesson.steps, step) : { stage: "cards" as Stage, example: null }), [lesson, step]);
+  const { stage, example, cards } = useMemo(
+    () => (lesson ? stageAt(lesson.steps, step) : { stage: "cards" as Stage, example: null, cards: null }),
+    [lesson, step],
+  );
 
   // The signature moment: leaving the cards for the first code sample, update 1's card flies into it.
   useLayoutEffect(() => {
@@ -312,9 +324,12 @@ export default function LessonPage() {
       </div>
     );
 
+  // The lesson's full set of updates: the longest list any block carries (a step may show just a couple).
   const items: Update[] = (() => {
-    for (const s of lesson?.steps ?? []) for (const b of s.blocks) if (b.kind === "choose" || b.kind === "cards") return b.items;
-    return [];
+    let best: Update[] = [];
+    for (const s of lesson?.steps ?? [])
+      for (const b of s.blocks) if ("items" in b && b.items.length > best.length) best = b.items;
+    return best;
   })();
   const chooseKey = (() => {
     for (const s of lesson?.steps ?? []) for (const b of s.blocks) if (b.kind === "choose") return b.save;
@@ -335,6 +350,8 @@ export default function LessonPage() {
         return <Predict key={i} block={b} value={typeof answers[b.id] === "string" ? (answers[b.id] as string) : ""} onSave={(v) => quietly(save({ [b.id]: v }))} />;
       case "deeper":
         return <Deeper key={i} block={b} />;
+      case "decide":
+        return <Decide key={i} block={b} value={typeof answers[b.save] === "string" ? (answers[b.save] as string) : null} onSave={(v) => quietly(save({ [b.save]: v }))} />;
       case "setup":
         return <Setup key={i} file={b.file} repo={lesson?.learner_repo ?? ""} ready={ready} busy={settingUp} onSetup={setup} />;
       case "shell":
@@ -428,7 +445,7 @@ export default function LessonPage() {
           <section className="stage" aria-label={stage === "work" ? "Your code" : stage === "cards" ? "The updates" : "Example"}>
             {stage === "cards" ? (
               <CardGrid
-                items={choose?.items ?? items}
+                items={choose?.items ?? cards?.items ?? items}
                 picks={chooseKey ? picks(chooseKey) : undefined}
                 onToggle={
                   choose
@@ -444,7 +461,7 @@ export default function LessonPage() {
               ? (() => {
                   const pol = lesson.steps.flatMap((s) => s.blocks).find((b): b is Of<"policy"> => b.kind === "policy");
                   return pol ? (
-                    <PolicyTable block={pol} value={(answers[pol.save] ?? {}) as Policy} items={items} onSave={(v) => quietly(save({ [pol.save]: v }))} />
+                    <PolicyTable block={pol} value={(answers[pol.save] ?? {}) as Policy} items={pol.items} onSave={(v) => quietly(save({ [pol.save]: v }))} />
                   ) : null;
                 })()
               : null}

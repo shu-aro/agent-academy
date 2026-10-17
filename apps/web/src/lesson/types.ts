@@ -24,7 +24,8 @@ export type Block =
   | { kind: "task"; zone: string; file: string; text: string }
   | { kind: "check"; checks: { id: string; role: string }[] }
   | { kind: "map"; practised: string[] }
-  | { kind: "policy"; save: string; rows: string; cols: string; verdicts: string[]; fresh: string | null };
+  | { kind: "policy"; src: string; items: Update[]; save: string; rows: string; cols: string; verdicts: string[]; fresh: string | null }
+  | { kind: "decide"; save: string; options: string[]; prompt: string };
 
 export interface Step {
   index: number;

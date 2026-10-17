@@ -93,10 +93,12 @@ def test_duplicate_fixture_numbers_rejected(tmp_path: Path) -> None:
 def test_lesson_two_policy_block() -> None:
     """Lesson 2's policy table parses with its verdicts and age field."""
     lesson = index_lessons(COURSE)["cs101-02"]
-    assert len(lesson.steps) == 10
+    assert len(lesson.steps) == 9
     policy = next(b for b in lesson.blocks() if b["kind"] == "policy")
-    assert policy == {"kind": "policy", "save": "policy", "rows": "has_source", "cols": "is_repost",
-                      "verdicts": ["Worth a look", "Needs a source", "Skip for now"], "fresh": "days_ago"}
+    assert {k: policy[k] for k in ("kind", "save", "rows", "cols", "verdicts", "fresh", "src")} == {
+        "kind": "policy", "save": "policy", "rows": "has_source", "cols": "is_repost",
+        "verdicts": ["Worth a look", "Needs a source", "Skip for now"], "fresh": "days_ago", "src": "fixtures/updates.json"}
+    assert [u["n"] for u in policy["items"]] == [1, 2, 3, 4, 5, 6]
 
 
 def test_cross_lesson_answers_must_exist(tmp_path: Path) -> None:

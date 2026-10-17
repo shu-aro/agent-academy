@@ -163,6 +163,9 @@ class LessonEngine:
             self._picks(value, block["items"])
             # Any set of distinct updates saves, so marking all six (or none) on the way to a choice never errors.
             # min_each is the page's gate on moving on, not a rule for every click.
+        elif block["kind"] == "decide":
+            if value is not None and value not in block["options"]:
+                raise LessonError(422, "pick one of the lesson's options")
         elif block["kind"] == "policy":
             cells = {"TT", "TF", "FT", "FF"}
             if not isinstance(value, dict) or not set(value) <= cells | {"max_days"}:
