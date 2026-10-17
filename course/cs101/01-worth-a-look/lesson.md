@@ -65,15 +65,17 @@ yes-or-no values, called booleans.
 ```
 
 Those four lines are the top of `scout.py`, in your Scout folder. Under them is one more line, `print(headline)`.
-`print` shows a value on screen. Open a terminal and run:
+`print` shows a value on screen.
+
+```predict
+What shows up when you run it?
+```
+
+Run it here, or in your own terminal:
 
 ```shell
 cd ~/builds/scout
 python3 scout.py
-```
-
-```predict
-What shows up?
 ```
 
 ```deeper

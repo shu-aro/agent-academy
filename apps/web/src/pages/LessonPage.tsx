@@ -36,6 +36,15 @@ function stageAt(steps: Step[], index: number): { stage: Stage; example: Of<"pyt
   return { stage, example: stage === "example" ? example : null };
 }
 
+/** "Values, booleans and if/else practised." from the closing map block. */
+function practisedLine(blocks: Block[]): string {
+  const map = blocks.find((b): b is Of<"map"> => b.kind === "map");
+  const names = (map?.practised ?? []).map((c) => c.replace(/-/g, "/").replace(/^if\/else$/, "if/else"));
+  if (!names.length) return "";
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1] ?? ""}` : (names[0] ?? "");
+  return `${list.charAt(0).toUpperCase()}${list.slice(1)} practised.`;
+}
+
 export default function LessonPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
@@ -453,7 +462,7 @@ export default function LessonPage() {
           <div className="sweep" aria-hidden="true" />
           <h2>Rootfall Glade</h2>
           <p>
-            Lesson {number} done. {lesson ? Object.keys(lesson.concepts).length : 0} ideas practised.
+            Lesson {number} done. {practisedLine(current?.blocks ?? [])}
           </p>
         </div>
       ) : null}

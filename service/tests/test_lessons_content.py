@@ -22,7 +22,7 @@ def test_every_lesson_parses_and_lesson_one_shapes() -> None:
     assert [s["index"] for s in lesson.steps] == list(range(11))
     assert [[b["kind"] for b in s["blocks"]] for s in lesson.steps] == [
         ["md", "cards", "md"], ["md", "choose"], ["md", "write"],
-        ["md", "python", "md", "deeper"], ["setup", "md", "shell", "predict", "deeper"],
+        ["md", "python", "md", "deeper"], ["setup", "md", "predict", "md", "shell", "deeper"],
         ["md", "python", "md", "predict", "md", "deeper"], ["md", "predict", "md", "deeper"],
         ["md", "signal", "md", "task"], ["md", "check", "md", "deeper"], ["md", "text", "md"],
         ["md", "map"],
