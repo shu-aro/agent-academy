@@ -116,3 +116,43 @@ export const chartData: ChartData = {
   lit: 0,
   total: 15,
 };
+
+/** Lesson progress from the engine (GET /api/lessons), as far as the trail needs it. */
+export interface LessonProgress {
+  id: string;
+  step: number;
+  step_count: number;
+  done: boolean;
+}
+
+/** The trail with real progress: done lessons are lit, the first one not done is where he is, the rest wait in
+ *  the fog. Lessons the engine doesn't have yet (still being written) stay in the fog too. */
+export function withProgress(base: ChartData, lessons: LessonProgress[]): ChartData {
+  const byId = new Map(lessons.map((l) => [l.id, l]));
+  const current = LESSONS.find((l) => l.id !== "cs101-side" && byId.has(l.id) && !byId.get(l.id)?.done)?.id ?? null;
+  const cards: Record<string, PlaceCard> = { ...base.cards };
+  const places = base.places.map((p): Place => {
+    const progress = byId.get(p.id);
+    const card = cards[p.id];
+    const n = Number(p.id.slice(-2));
+    if (progress?.done) {
+      if (card) cards[p.id] = { ...card, ev: "Done. Its lantern is lit.", solo: "Practised", go: `Revisit lesson ${n}`, href: `#/lesson/${p.id}` };
+      return { ...p, state: "prac" };
+    }
+    if (p.id === current && progress) {
+      const started = progress.step > 0;
+      if (card)
+        cards[p.id] = {
+          ...card,
+          ev: started ? `You're on step ${progress.step + 1} of ${progress.step_count}.` : "You're here. Nothing done yet.",
+          solo: started ? "In progress" : "Not started",
+          go: `${started ? "Continue" : "Begin"} lesson ${n}`,
+          href: `#/lesson/${p.id}`,
+        };
+      return { ...p, state: "cur" };
+    }
+    if (card) cards[p.id] = { ...card, ev: byId.has(p.id) ? "Opens after the lessons before it." : "Still in the fog.", solo: "Not reached", go: undefined, href: undefined };
+    return { ...p, state: "edge" };
+  });
+  return { ...base, places, cards, lit: places.filter((p) => p.state === "prac").length };
+}

@@ -12,8 +12,14 @@ export function adoptTokenFromUrl(): void {
   } catch {
     // Storage can be blocked; the page still works through the dev proxy.
   }
-  const hash = window.location.hash.replace(IN_HASH, "").replace(/\?$/, "") || "#/";
-  history.replaceState(null, "", window.location.pathname + window.location.search + hash);
+  // Drop only the token from the route's query, keeping anything else (#/chart?token=…&select=x → #/chart?select=x).
+  const hash = window.location.hash.slice(1);
+  const q = hash.indexOf("?");
+  const params = new URLSearchParams(q >= 0 ? hash.slice(q + 1) : "");
+  params.delete("token");
+  const rest = params.toString();
+  const route = (q >= 0 ? hash.slice(0, q) : hash) || "/";
+  history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${route}${rest ? `?${rest}` : ""}`);
 }
 
 function token(): string {

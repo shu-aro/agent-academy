@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChartScene } from "../scenes/chart/ChartScene";
-import { chartData, STATE_TXT, type ChartData } from "../data/chart";
+import { api } from "../api";
+import { chartData, STATE_TXT, withProgress, type ChartData, type LessonProgress } from "../data/chart";
 import "./chart.css";
 
 /** Audit flags from the real query or from the one inside the hash: ?still, ?select=<id>, ?kindle=<seconds>. */
@@ -32,6 +33,8 @@ export default function ChartPage() {
   const labelsRef = useRef<HTMLDivElement | null>(null);
   const bannerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<ChartScene | null>(null);
+  // The world is built once, from real progress when the engine answers (it's local, so that's quick).
+  const [world, setWorld] = useState<ChartData | null>(null);
   const [data, setData] = useState<ChartData>(chartData);
   const [selected, setSelected] = useState<string | null>(null);
   const [shown, setShown] = useState<string | null>(null);
@@ -41,8 +44,20 @@ export default function ChartPage() {
   const currentRef = useRef<string | null>(currentPlace(chartData));
 
   useEffect(() => {
+    let live = true;
+    api<LessonProgress[]>("/api/lessons")
+      .then((lessons) => live && setWorld(withProgress(chartData, lessons)))
+      .catch(() => live && setWorld(chartData));
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
     const root = rootRef.current, host = worldRef.current, labelsRoot = labelsRef.current;
-    if (!root || !host || !labelsRoot) return;
+    if (!root || !host || !labelsRoot || !world) return;
+    setData(world);
+    currentRef.current = currentPlace(world);
     const flags = readFlags();
     const still = flags.has("still");
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,7 +70,7 @@ export default function ChartPage() {
     host.appendChild(canvas);
     let scene: ChartScene;
     try {
-      scene = new ChartScene(canvas, labelsRoot, chartData, { still, reducedMotion });
+      scene = new ChartScene(canvas, labelsRoot, world, { still, reducedMotion });
     } catch (err) {
       canvas.remove();
       setFailed(err instanceof Error ? err.message : "WebGL unavailable");
@@ -67,7 +82,7 @@ export default function ChartPage() {
       if (id) setShown(id);
     };
     scene.onKindle = (phase, id) => {
-      const label = chartData.places.find((p) => p.id === id)?.label ?? "";
+      const label = world.places.find((p) => p.id === id)?.label ?? "";
       if (phase === "lit") {
         setBannerText(`${label} · practised`);
         setData((d) => ({ ...d, lit: d.lit + 1 }));
@@ -103,7 +118,7 @@ export default function ChartPage() {
       sceneRef.current = null;
       canvas.remove();
     };
-  }, []);
+  }, [world]);
 
   const preview = () => {
     const scene = sceneRef.current, id = currentRef.current;
