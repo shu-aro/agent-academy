@@ -1,8 +1,8 @@
-"""Trusted local HTTP API for the Academy brief, decisions, missions and resume.
+"""Trusted local HTTP API for the Academy brief, decisions, missions and resume, plus the built site.
 
-The service is the only writer of the ledger and the research store. Every route except
+The service is the only writer of the ledger and the research store. Every /api route except
 GET /api/health needs the session token in the X-Academy-Token header, compared in constant
-time. Every request must also name 127.0.0.1 or localhost as its Host, which stops DNS
+time. The site's own pages and assets (GET outside /api) carry no data and load without it. Every request must also name 127.0.0.1 or localhost as its Host, which stops DNS
 rebinding. serve() refuses to bind anything but 127.0.0.1 or localhost, and no CORS middleware
 is installed, so a page open in another tab cannot read or change anything.
 """
@@ -22,7 +22,7 @@ from typing import Any
 import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -33,6 +33,7 @@ from academy.runner import MISSION_ID, load_manifest, register_mission
 
 _LOCAL_HOSTS = ("127.0.0.1", "localhost")
 _HOST_NAMES = frozenset({"127.0.0.1", "localhost", "::1"})
+_PAGE_HEADERS = {"X-Frame-Options": "DENY", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"}
 _CONTEXT_CHARS = 160
 # Observations that belong to one company's brief: about the company, or about its founders.
 _ABOUT_COMPANY = (
@@ -140,8 +141,9 @@ def _quote_problem(verified: bool, context: dict[str, str] | None) -> str | None
     return "This quote is too short to check on its own."
 
 
-def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str) -> FastAPI:
-    """Build the local API app for one data directory, mission folder and session token."""
+def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str, web_dir: Path | None = None) -> FastAPI:
+    """Build the local API app for one data directory, mission folder and session token, serving the
+    built site from web_dir when it holds an index.html."""
     if not token:
         raise ValueError("create_app needs a non-empty session token")
     db_path = Path(db_path)
@@ -156,10 +158,13 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str)
         request: Request,
         call_next: Callable[[Request], Awaitable[Response]],
     ) -> Response:
-        """Refuse foreign Host headers, let GET /api/health through, and require the token elsewhere."""
+        """Refuse foreign Host headers, let GET /api/health and the site's pages through, and require
+        the token for everything else under /api."""
         if _host_name(request.headers.get("host", "")) not in _HOST_NAMES:
             return _error(403, "unexpected host")
         if request.method == "GET" and request.url.path == "/api/health":
+            return await call_next(request)
+        if request.method in ("GET", "HEAD") and not request.url.path.startswith("/api/"):
             return await call_next(request)
         provided = request.headers.get("X-Academy-Token", "")
         if not hmac.compare_digest(provided.encode("utf-8"), token.encode("utf-8")):
@@ -355,15 +360,31 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str)
             row = conn.execute("SELECT * FROM resume_state WHERE id = 1").fetchone()
         return JSONResponse(content=_row(row))
 
+    if web_dir is not None and (Path(web_dir) / "index.html").is_file():
+        site = Path(web_dir).resolve()
+
+        @app.get("/{path:path}", include_in_schema=False)
+        def page(path: str) -> Response:
+            """Serve a file from the built site, or the app shell for any other page path."""
+            if path == "api" or path.startswith("api/"):
+                return _error(404, "not found")
+            target = (site / path).resolve()
+            if path and target.is_file() and target.is_relative_to(site):
+                cache = "public, max-age=31536000, immutable" if target.parent.name == "assets" else "no-store"
+                return FileResponse(target, headers={**_PAGE_HEADERS, "Cache-Control": cache})
+            return FileResponse(site / "index.html", headers={**_PAGE_HEADERS, "Cache-Control": "no-store"})
+
     return app
 
 
-def serve(*, host: str = "127.0.0.1", port: int = 8765, data_dir: Path) -> None:
-    """Run the API on the loopback interface with a fresh session token in the data directory."""
+def serve(*, host: str = "127.0.0.1", port: int = 8765, data_dir: Path, web_dir: Path | None = None) -> None:
+    """Run the API and the built site on the loopback interface with a fresh session token in the
+    data directory, which only its owner can open."""
     if host not in _LOCAL_HOSTS:
         raise ValueError(f"refusing to bind {host!r}; use 127.0.0.1 or localhost")
     data_dir = Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
+    os.chmod(data_dir, 0o700)
     token = secrets.token_urlsafe(32)
     token_path = data_dir / "session-token"
     descriptor = os.open(token_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
@@ -373,6 +394,9 @@ def serve(*, host: str = "127.0.0.1", port: int = 8765, data_dir: Path) -> None:
     db_path = data_dir / "academy.sqlite"
     with _db(db_path) as conn:
         apply_schema(conn)
-    missions_dir = Path(__file__).resolve().parents[2] / "missions"
-    app = create_app(db_path=db_path, data_dir=data_dir, missions_dir=missions_dir, token=token)
+    repo = Path(__file__).resolve().parents[2]
+    missions_dir = repo / "missions"
+    if web_dir is None:
+        web_dir = repo / "apps" / "web" / "dist"
+    app = create_app(db_path=db_path, data_dir=data_dir, missions_dir=missions_dir, token=token, web_dir=web_dir)
     uvicorn.run(app, host=host, port=port)
