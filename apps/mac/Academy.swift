@@ -102,6 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func reloadPage(_ sender: Any?) { web.reload() }
     @objc func goHome(_ sender: Any?) { web.evaluateJavaScript("location.hash = '#/'", completionHandler: nil) }
     @objc func goChart(_ sender: Any?) { web.evaluateJavaScript("location.hash = '#/chart'", completionHandler: nil) }
+    @objc func goQuality(_ sender: Any?) { web.evaluateJavaScript("location.hash = '#/quality'", completionHandler: nil) }
 
     /// The standard menus. Edit is what makes copy, paste and select-all work inside the page.
     func buildMenu() {
@@ -119,7 +120,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         add("Edit", [mi("Undo", Selector(("undo:")), "z"), mi("Redo", Selector(("redo:")), "Z"), .separator(),
                      mi("Cut", #selector(NSText.cut(_:)), "x"), mi("Copy", #selector(NSText.copy(_:)), "c"),
                      mi("Paste", #selector(NSText.paste(_:)), "v"), mi("Select All", #selector(NSText.selectAll(_:)), "a")])
-        add("View", [mi("The Lantern", #selector(goHome(_:)), "1"), mi("The Chart", #selector(goChart(_:)), "2"), .separator(),
+        add("View", [mi("The Lantern", #selector(goHome(_:)), "1"), mi("The Chart", #selector(goChart(_:)), "2"),
+                     mi("Quality Report", #selector(goQuality(_:)), "3"), .separator(),
                      mi("Reload", #selector(reloadPage(_:)), "r"),
                      mi("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])])
         add("Window", [mi("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),

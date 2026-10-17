@@ -11,7 +11,8 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, StrictStr
 from starlette.background import BackgroundTask
 
-from academy.lesson_engine import LessonEngine, LessonError
+from academy.lesson_engine import LessonEngine, LessonError, now
+from academy.quality import ANSWERS, REACTIONS, build_report, render_markdown
 from academy.tutor import Tutor
 
 
@@ -45,6 +46,15 @@ class CheckBody(Body):
     """An optional subset of manifest check ids."""
 
     ids: list[StrictStr] | None = None
+
+
+class FeedbackBody(Body):
+    """One tap on a step, or one end-of-lesson answer, with an optional note."""
+
+    step: StrictInt
+    kind: StrictStr = Field(pattern=r"^(reaction|useful|can_change)$")
+    value: StrictStr
+    note: StrictStr | None = Field(default=None, max_length=1000)
 
 
 class TutorBody(Body):
@@ -123,6 +133,25 @@ def install_lesson_routes(app: FastAPI, *, db_path: Path, data_dir: Path, course
     def check(lid: str, body: CheckBody) -> dict:
         """Return graded checks and comparison meters with their distinct roles."""
         return engine.check(lid, body.ids)
+
+    @app.post("/api/lessons/{lid}/feedback")
+    def feedback(lid: str, body: FeedbackBody) -> dict:
+        """Record his reaction to a step, or his answer to an end-of-lesson question."""
+        engine.validate_step(lid, body.step)
+        allowed = REACTIONS if body.kind == "reaction" else ANSWERS
+        if body.value not in allowed:
+            raise LessonError(422, f"{body.kind} must be one of: {', '.join(allowed)}")
+        with engine.db() as conn, conn:
+            conn.execute("INSERT INTO lesson_feedback(lesson_id, step, kind, value, note, created_at) VALUES (?,?,?,?,?,?)",
+                         (lid, body.step, body.kind, body.value, (body.note or "").strip() or None, now()))
+        return {"ok": True}
+
+    @app.get("/api/quality")
+    def quality() -> dict:
+        """Hotspots and per-step signals for every started lesson."""
+        report = build_report(engine)
+        report["markdown"] = render_markdown(report)
+        return report
 
     @app.post("/api/tutor")
     async def tutor_turn(body: TutorBody) -> StreamingResponse:

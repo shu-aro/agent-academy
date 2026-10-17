@@ -18,6 +18,7 @@ UPDATES: dict[str, str] = {
     "source_snapshot": "UPDATE source_snapshot SET http_status = 201 WHERE id = ?",
     "user_decision": "UPDATE user_decision SET note = 'other' WHERE id = ?",
     "lesson_event": "UPDATE lesson_event SET value_json = 'null' WHERE id = ?",
+    "lesson_feedback": "UPDATE lesson_feedback SET value = 'bug' WHERE id = ?",
 }
 
 
@@ -78,7 +79,7 @@ def test_tables_exist(conn: sqlite3.Connection) -> None:
     ).fetchall()
     names = {row["name"] for row in rows}
     assert names == set(TABLES)
-    assert len(TABLES) == 24
+    assert len(TABLES) == 25
 
 
 def test_apply_twice_is_harmless(conn: sqlite3.Connection) -> None:
@@ -185,6 +186,9 @@ def test_observation_rules(conn: sqlite3.Connection) -> None:
 
 def seed_append_only_row(conn: sqlite3.Connection, table: str, parents: dict[str, int | str]) -> int:
     """Insert one valid row into an append-only table and return its id."""
+    if table == "lesson_feedback":
+        return insert(conn, "INSERT INTO lesson_feedback(lesson_id,step,kind,value,created_at) VALUES(?,?,?,?,?)",
+                      ("cs101-01", 0, "reaction", "clear", NOW))
     if table == "lesson_event":
         return insert(conn, "INSERT INTO lesson_event(lesson_id,kind,key,value_json,created_at) VALUES(?,?,?,?,?)",
                       ("cs101-01", "answer", "gut_rule", '"source matters"', NOW))

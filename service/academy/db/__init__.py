@@ -31,7 +31,7 @@ TABLES: tuple[str, ...] = (
     "user_decision",
     "refresh_run",
     "schema_version",
-    "lesson_event",
+    "lesson_event", "lesson_feedback",
 )
 
 APPEND_ONLY: tuple[str, ...] = (
@@ -40,7 +40,7 @@ APPEND_ONLY: tuple[str, ...] = (
     "evidence",
     "source_snapshot",
     "user_decision",
-    "lesson_event",
+    "lesson_event", "lesson_feedback",
 )
 
 _SCHEMA_PATH = Path(__file__).with_name("schema.sql")

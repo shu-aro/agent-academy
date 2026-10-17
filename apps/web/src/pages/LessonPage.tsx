@@ -6,6 +6,7 @@ import { ApiError, api } from "../api";
 import CodeEditor from "../lesson/CodeEditor";
 import { ForestBackdrop } from "../lesson/ForestBackdrop";
 import Tutor from "../lesson/Tutor";
+import { LessonQuestions, StepFeedback } from "../lesson/Feedback";
 import { CardGrid, CheckBlock, Decide, Deeper, InlineCode, PolicyTable, Predict, Setup, Shell, SignalBlock, Task, WriteBox } from "../lesson/blocks";
 import { Highlighted, Prose } from "../lesson/text";
 import type { Block, CheckReport, Lesson, LessonState, Policy, RunResult, Signal, Step, Update } from "../lesson/types";
@@ -51,6 +52,25 @@ function practisedLine(blocks: Block[]): string {
   if (!names.length) return "";
   const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1] ?? ""}` : (names[0] ?? "");
   return `${list.charAt(0).toUpperCase()}${list.slice(1)} practised.`;
+}
+
+/** One line that says what this step asks of him, from what the step contains. */
+function yourMove(blocks: Block[], ready: boolean | null, stage: Stage): string {
+  const has = (k: Block["kind"]) => blocks.some((b) => b.kind === k);
+  if (has("task")) return "Write the code in scout.py yourself, then run it.";
+  if (has("check")) return "Press Check and read what Scout found.";
+  if (has("policy")) return "Pick a verdict for all four boxes.";
+  if (has("choose")) return "Mark each update: worth a look, or skip.";
+  if (has("decide")) return "Make your call.";
+  if (has("write")) return "Write one sentence.";
+  if (has("setup") && ready === false) return "Set up your Scout folder.";
+  if (has("shell") && has("predict")) return "Guess first, then run it.";
+  if (has("shell")) return "Run it.";
+  if (has("predict") && stage === "work") return "Guess first, then run your file with ⌘ Enter.";
+  if (has("predict") && has("deeper")) return "Make a guess, then open Go deeper to check it.";
+  if (has("predict")) return "Make a guess, then go on to see.";
+  if (has("map")) return "That's the lesson. Head to the Chart when you're ready.";
+  return "Read it, then Next.";
 }
 
 export default function LessonPage() {
@@ -413,6 +433,10 @@ export default function LessonPage() {
             <h1 id="step-title" key={`t${step}`} className="step-title">
               {current.title}
             </h1>
+            <p className="move" key={`m${step}`}>
+              <b>Your move</b>
+              <span>{yourMove(current.blocks, ready, stage)}</span>
+            </p>
             <svg className="rule" viewBox="0 0 320 12" aria-hidden="true">
               <path d="M0 6H320" />
               <path className="gem" d="M160 1.5L164.5 6L160 10.5L155.5 6Z" />
@@ -420,6 +444,8 @@ export default function LessonPage() {
             <div className="blocks" key={`b${step}`}>
               {current.blocks.map(leftBlock)}
             </div>
+            {isLast ? <LessonQuestions lessonId={lesson.id} step={step} /> : null}
+            <StepFeedback lessonId={lesson.id} step={step} />
             {saveError ? (
               <p className="save-error" role="alert">
                 Couldn't save that: {saveError}

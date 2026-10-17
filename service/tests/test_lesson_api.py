@@ -263,3 +263,20 @@ def test_decide_answers_must_be_an_option(workspace: SimpleNamespace) -> None:
     assert workspace.client.put(url, json={"answers": {"no_date": None}}).status_code == 200
     for bad in ("Maybe later", 3, ["Mark it Needs a source"]):
         assert workspace.client.put(url, json={"answers": {"no_date": bad}}).status_code == 422, bad
+
+
+def test_feedback_is_recorded_and_reported(workspace: SimpleNamespace) -> None:
+    """One-tap reactions and end-of-lesson answers land in the quality report as hotspots and notes."""
+    c = workspace.client
+    url = "/api/lessons/cs101-01/feedback"
+    assert c.post(url, json={"step": 1, "kind": "reaction", "value": "confusing", "note": "what do I tap?"}).status_code == 200
+    assert c.post(url, json={"step": 10, "kind": "useful", "value": "somewhat"}).status_code == 200
+    for bad in ({"step": 1, "kind": "reaction", "value": "meh"}, {"step": 99, "kind": "reaction", "value": "clear"},
+                {"step": 1, "kind": "vibes", "value": "clear"}, {"step": 1, "kind": "useful", "value": "clear"}):
+        assert c.post(url, json=bad).status_code == 422, bad
+    c.put("/api/lessons/cs101-01/state", json={"step": 1})
+    report = c.get("/api/quality").json()
+    lesson = report["lessons"][0]
+    assert lesson["pilot"] == {"useful": "somewhat"}
+    assert any("confusing" in h["why"] and h["severity"] == "high" for h in lesson["hotspots"])
+    assert "what do I tap?" in report["markdown"] and "cs101-02" in report["unstarted"]

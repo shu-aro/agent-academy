@@ -1,0 +1,40 @@
+#!/bin/zsh
+# Everything that must stay true before a change reaches him: engine tests, lint, types and build, then every
+# lesson walked end to end in Chrome and in WebKit (the Mac app's engine) against a throwaway home and a fake
+# tutor, so it never touches his real Scout folder or his Claude plan. Exit code 0 means all green.
+set -u
+ROOT="${0:A:h:h}"
+E2E="$HOME/Library/Caches/academy-e2e"
+PORT=8799
+fail=0
+step() { print -P "%F{yellow}== $1%f" }
+note() { if [[ $1 == 0 ]]; then print -P "%F{green}ok%f"; else print -P "%F{red}FAILED%f"; fail=1; fi }
+
+step "engine tests"; (cd "$ROOT/service" && uv run pytest -q -p no:cacheprovider 2>&1 | tail -1; exit ${pipestatus[1]}); note $?
+step "lint"; (cd "$ROOT/service" && uv run ruff check academy 2>&1 | tail -1; exit ${pipestatus[1]}); note $?
+step "types and build"; (cd "$ROOT/apps/web" && pnpm exec tsc --noEmit && pnpm run build >/dev/null 2>&1); note $?
+
+serve() {
+  lsof -ti tcp:$PORT | xargs kill 2>/dev/null; sleep 0.3
+  rm -rf "$E2E/home/builds" "$E2E/data"; mkdir -p "$E2E/home"
+  (cd "$ROOT/service" && env HOME="$E2E/home" PATH="$ROOT/qa/fake-bin:$PATH" .venv/bin/python -c \
+    "from academy.api import serve; from pathlib import Path; serve(port=$PORT, data_dir=Path('$E2E/data'))" >"$E2E/server.log" 2>&1 &)
+  for i in {1..60}; do curl -sf http://127.0.0.1:$PORT/api/health >/dev/null && return 0; sleep 0.25; done
+  return 1
+}
+
+for browser in chrome webkit; do
+  step "lesson walkthroughs in $browser"
+  serve || { print "the throwaway server didn't start"; fail=1; continue; }
+  token=$(<"$E2E/data/session-token")
+  mkdir -p "$E2E/shots/$browser"
+  for walk in "$ROOT"/qa/e2e/e2e_*.py(N); do
+    out=$(cd "$ROOT/qa" && E2E_BROWSER=$browser uv run --no-project --with playwright==1.55.0 python -I "$walk" "http://127.0.0.1:$PORT" "$token" "$E2E/shots/$browser" 2>&1)
+    print "  ${walk:t}: $(print -r -- "$out" | grep RESULT | sed 's/RESULT: //')"
+    print -r -- "$out" | grep -E "^FAIL" | sed 's/^/    /'
+    print -r -- "$out" | grep -q "RESULT: all passed" || fail=1
+  done
+done
+lsof -ti tcp:$PORT | xargs kill 2>/dev/null
+print ""; if [[ $fail == 0 ]]; then print -P "%F{green}All green.%f"; else print -P "%F{red}Something failed (screenshots in $E2E/shots).%f"; fi
+exit $fail

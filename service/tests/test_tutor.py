@@ -233,3 +233,15 @@ def test_tutor_http_cancellation_cleans_up(workspace: SimpleNamespace, fake_clau
     assert workspace.engine.latest("cs101-01", "tutor")["error"] == "client disconnected"
     with pytest.raises(ProcessLookupError):
         os.kill(json.loads(fake_claude.log.read_text())["pid"], 0)
+
+
+def test_a_usage_limit_is_named_plainly() -> None:
+    """When Claude Code reports a limit, he's told the tutor is resting; raw diagnostics are never quoted."""
+    from academy.tutor import explain_failure
+
+    limit = explain_failure("Claude AI usage limit reached. Resets at 11pm.", "")
+    assert "usage limit is reached" in limit and "Resets at 11pm" in limit
+    quiet = explain_failure("", "secret path /Users/x/.claude 429 Too Many Requests")
+    assert "usage limit is reached" in quiet and "secret path" not in quiet
+    assert "could not finish" in explain_failure("", "private diagnostic")
+    assert "private diagnostic" not in explain_failure("", "private diagnostic")

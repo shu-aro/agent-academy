@@ -20,7 +20,7 @@ Made-up companies for now. Real founders come at the end of this course.
 
 ## Your call
 
-Mark each one: worth a look, or skip.
+Everything starts as a skip. Mark the ones you'd actually dig into.
 
 ```choose fixtures/updates.json save=gut_picks min_each=1
 ```

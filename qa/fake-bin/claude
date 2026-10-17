@@ -1,0 +1,11 @@
+#!/usr/bin/env python3
+"""A stand-in for Claude Code in tests: prints a canned answer as stream-json, the way `claude -p --output-format
+stream-json --verbose --include-partial-messages` does. No network, no model."""
+import json, sys, time
+answer = "In code, `=` stores a value under a name, like an arrow pointing left. `==` is the one that asks whether two things are the same."
+emit = lambda o: print(json.dumps(o), flush=True)
+emit({"type": "system", "subtype": "init", "apiKeySource": "none", "tools": [], "session_id": "fake-session"})
+for word in answer.split(" "):
+    emit({"type": "stream_event", "event": {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": word + " "}}, "session_id": "fake-session"})
+    time.sleep(0.015)
+emit({"type": "result", "subtype": "success", "is_error": False, "result": answer, "session_id": "fake-session"})

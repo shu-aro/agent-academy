@@ -17,6 +17,22 @@ BEGIN SELECT RAISE(ABORT, 'lesson_event is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS lesson_event_no_delete BEFORE DELETE ON lesson_event
 BEGIN SELECT RAISE(ABORT, 'lesson_event is append-only'); END;
 
+-- His reactions while learning: one tap per step, and two questions at the end of a lesson. Append-only.
+CREATE TABLE IF NOT EXISTS lesson_feedback (
+    id INTEGER PRIMARY KEY,
+    lesson_id TEXT NOT NULL,
+    step INTEGER NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('reaction','useful','can_change')),
+    value TEXT NOT NULL,
+    note TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS lesson_feedback_lesson ON lesson_feedback(lesson_id, id);
+CREATE TRIGGER IF NOT EXISTS lesson_feedback_no_update BEFORE UPDATE ON lesson_feedback
+BEGIN SELECT RAISE(ABORT, 'lesson_feedback is append-only'); END;
+CREATE TRIGGER IF NOT EXISTS lesson_feedback_no_delete BEFORE DELETE ON lesson_feedback
+BEGIN SELECT RAISE(ABORT, 'lesson_feedback is append-only'); END;
+
 CREATE TABLE IF NOT EXISTS concept (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

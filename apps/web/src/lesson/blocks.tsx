@@ -8,15 +8,15 @@ type Of<K extends Block["kind"]> = Extract<Block, { kind: K }>;
 
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** The six updates as cards. With onToggle, each one flips between "worth a look" and "skip". */
+/** The updates as cards. With onToggle, each card gets two buttons: Worth a look, or Skip (where every card starts). */
 export function CardGrid({ items, picks, onToggle }: { items: Update[]; picks?: number[]; onToggle?: (n: number) => void }) {
   return (
-    <div className={`cards${onToggle ? " choosing" : ""}${items.length < 3 ? " pair" : ""}`} role={onToggle ? "group" : undefined} aria-label={onToggle ? "Mark the updates worth a look" : undefined}>
+    <div className={`cards${onToggle ? " choosing" : ""}${items.length < 3 ? " pair" : ""}`}>
       {items.map((u) => {
         const yes = picks?.includes(u.n) ?? false;
-        const state = picks ? (yes ? "yes" : picks.length ? "no" : "") : "";
-        const body = (
-          <>
+        const state = picks && picks.length ? (yes ? "yes" : "no") : "";
+        return (
+          <article key={u.n} className={`ucard ${onToggle ? (yes ? "yes" : "") : state}`} data-n={u.n}>
             <span className="co">
               <span>{u.company}</span>
               <em>{u.n}</em>
@@ -25,16 +25,16 @@ export function CardGrid({ items, picks, onToggle }: { items: Update[]; picks?: 
             <span className="src">
               {u.source_label} · {u.posted}
             </span>
-            {onToggle ? <span className="verdict">{yes ? "Worth a look" : "Skip"}</span> : null}
-          </>
-        );
-        return onToggle ? (
-          <button key={u.n} type="button" className={`ucard ${state}`} data-n={u.n} aria-pressed={yes} onClick={() => onToggle(u.n)}>
-            {body}
-          </button>
-        ) : (
-          <article key={u.n} className={`ucard ${state}`} data-n={u.n}>
-            {body}
+            {onToggle ? (
+              <span className="pick" role="radiogroup" aria-label={`Update ${u.n}, ${u.company}`}>
+                <button type="button" role="radio" aria-checked={yes} className={yes ? "on" : ""} onClick={() => !yes && onToggle(u.n)}>
+                  Worth a look
+                </button>
+                <button type="button" role="radio" aria-checked={!yes} className={!yes ? "on skip" : ""} onClick={() => yes && onToggle(u.n)}>
+                  Skip
+                </button>
+              </span>
+            ) : null}
           </article>
         );
       })}
