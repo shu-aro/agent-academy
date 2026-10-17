@@ -1,12 +1,31 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { ApiError, stream } from "../api";
+import { api, ApiError, stream } from "../api";
 import { Prose } from "./text";
 
 interface Message {
   who: "you" | "tutor";
   text: string;
+  /** Which tutor answered, when it wasn't Claude Code, and why it stepped in. */
+  by?: string;
+  why?: string;
+  /** Why a past question went unanswered. */
+  failed?: string;
 }
+
+/** One past question, as GET /api/lessons/{id}/tutor returns it. */
+interface Turn {
+  question: string;
+  answer: string;
+  tutor: string;
+  error: string | null;
+}
+
+const fromTurns = (turns: Turn[]): Message[] =>
+  turns.flatMap((t) => [
+    { who: "you" as const, text: t.question },
+    { who: "tutor" as const, text: t.answer, by: t.tutor === "codex" ? "Codex" : undefined, failed: t.error ?? (t.answer ? undefined : "No answer.") },
+  ]);
 
 const sessionKey = (lessonId: string) => `academy-tutor-${lessonId}`;
 
@@ -18,7 +37,8 @@ function savedSession(lessonId: string): string | null {
   }
 }
 
-/** Claude Code, in tutor mode, at the bottom of the lesson. It sees the step, his file and his last run. */
+/** Claude Code, in tutor mode, at the bottom of the lesson. It sees the step, his file and his last run. When
+ *  Claude Code can't answer, Codex does, and the answer says so. Past questions come back after a reload. */
 export default function Tutor({ lessonId, step }: { lessonId: string; step: number }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [open, setOpen] = useState(false);
@@ -30,6 +50,15 @@ export default function Tutor({ lessonId, step }: { lessonId: string; step: numb
   const list = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => {
+    let live = true;
+    api<Turn[]>(`/api/lessons/${lessonId}/tutor`)
+      .then((turns) => live && setMessages((m) => (m.length ? m : fromTurns(turns))))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [lessonId]);
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight });
   }, [messages]);
@@ -53,6 +82,9 @@ export default function Tutor({ lessonId, step }: { lessonId: string; step: numb
           if (event === "delta" && typeof data.text === "string") {
             const piece = data.text;
             setMessages((m) => m.map((msg, i) => (i === m.length - 1 ? { ...msg, text: msg.text + piece } : msg)));
+          } else if (event === "who" && typeof data.tutor === "string") {
+            const by = data.tutor, why = typeof data.why === "string" ? data.why : undefined;
+            setMessages((m) => m.map((msg, i) => (i === m.length - 1 ? { ...msg, by, why } : msg)));
           } else if (event === "done" && typeof data.session_id === "string") {
             session.current = data.session_id;
             try {
@@ -76,12 +108,14 @@ export default function Tutor({ lessonId, step }: { lessonId: string; step: numb
     }
   };
 
+  const lastBy = [...messages].reverse().find((m) => m.who === "tutor" && m.text)?.by;
+
   return (
     <section className={`tutor${open && messages.length ? " open" : ""}`} aria-label="Ask Claude Code about this step">
       {open && messages.length ? (
         <div className="talk">
           <div className="talk-head">
-            <span>Claude Code · tutor</span>
+            <span>{lastBy ?? "Claude Code"} · tutor</span>
             <button type="button" onClick={() => setOpen(false)} aria-label="Hide the conversation">
               Hide
             </button>
@@ -92,7 +126,13 @@ export default function Tutor({ lessonId, step }: { lessonId: string; step: numb
                 <p key={i} className="you">{m.text}</p>
               ) : (
                 <div key={i} className="ans">
-                  {m.text ? <Prose text={m.text} /> : <span className="thinking" aria-label="Thinking" />}
+                  {m.by ? (
+                    <span className="by" title={m.why}>
+                      {m.by} answered{m.why ? ": Claude Code wasn't available" : ""}
+                    </span>
+                  ) : null}
+                  {m.text ? <Prose text={m.text} /> : m.failed ? null : <span className="thinking" aria-label="Thinking" />}
+                  {m.failed ? <p className="err">{m.failed}</p> : null}
                 </div>
               ),
             )}

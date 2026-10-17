@@ -43,18 +43,16 @@
   inset: 0;
   pointer-events: none;
   z-index: 1;
-  background: radial-gradient(
-    ellipse 62% 70% at 10% 86%,
-    rgba(1, 4, 3, 0.82) 0%,
-    rgba(1, 4, 3, 0.5) 45%,
-    rgba(1, 4, 3, 0) 75%
-  );
+  /* The painting is bright, so the words sit in a soft pool of forest shade, bottom left. */
+  background:
+    radial-gradient(ellipse 64% 76% at 2% 96%, rgba(7, 12, 5, 0.86) 0%, rgba(7, 12, 5, 0.56) 42%, rgba(7, 12, 5, 0) 76%),
+    linear-gradient(0deg, rgba(7, 12, 5, 0.42) 0%, rgba(7, 12, 5, 0) 30%);
 }
 
 .lantern-root .rest {
   position: fixed;
   left: var(--left);
-  bottom: clamp(76px, 14vh, 150px);
+  bottom: clamp(64px, 10.5vh, 124px);
   width: min(560px, 86vw);
   z-index: 2;
 }
@@ -64,12 +62,13 @@
   letter-spacing: 0.035em;
   margin: 16px 0 18px;
   white-space: nowrap;
-  filter: drop-shadow(0 6px 26px rgba(0, 0, 0, 0.7));
+  /* Bright painting behind: a tight shadow for the edges, a wide one so the letters sit in their own shade. */
+  filter: drop-shadow(0 2px 2px rgba(10, 12, 4, 0.6)) drop-shadow(0 6px 30px rgba(10, 12, 4, 0.9));
 }
 
 .lantern-root .place .ch {
   display: inline-block;
-  background: linear-gradient(180deg, #FFF4D4 0%, #F2C76A 55%, #AF7D33 100%);
+  background: linear-gradient(180deg, #FFF9E8 0%, #F7DA92 56%, #CB9746 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -426,15 +425,10 @@
   color: var(--vellum);
 }
 
+/* The scene travels toward the Great Tree and its light swells; the dark comes down only after that. */
 .lantern-root.leaving .travel {
   opacity: 1;
-}
-
-.lantern-root.leaving #scene {
-  transform: scale(1.14);
-  filter: brightness(1.5) blur(3px);
-  transition: transform 1.4s var(--ease), filter 1.4s var(--ease);
-  animation: none;
+  transition: opacity 0.7s var(--ease) 0.55s;
 }
 
 .lantern-root.leaving .rest,

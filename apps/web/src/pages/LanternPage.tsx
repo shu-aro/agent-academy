@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { useNavigate } from "react-router-dom";
-import { LanternScene } from "../scenes/lantern/LanternScene";
-import { lantern } from "../data/lantern";
+import { PaintingScene } from "../scenes/lantern/PaintingScene";
+import { lantern, painting } from "../data/lantern";
 import { useCurrentLesson } from "../data/lessons";
 import "./lantern.css";
 
@@ -12,9 +12,9 @@ function stillRequested(): boolean {
 }
 
 export default function LanternPage() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const hostRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const sceneRef = useRef<LanternScene | null>(null);
+  const sceneRef = useRef<PaintingScene | null>(null);
   const leavingRef = useRef(false);
   const navigate = useNavigate();
   const current = useCurrentLesson();
@@ -35,13 +35,18 @@ export default function LanternPage() {
   }, [navigate]);
 
   useEffect(() => {
-    const canvas = canvasRef.current;
+    const host = hostRef.current;
     const container = containerRef.current;
-    if (!canvas || !container) return;
+    if (!host || !container) return;
+    // A fresh canvas per mount: dispose() releases the WebGL context, so a canvas is never reused.
+    const canvas = document.createElement("canvas");
+    canvas.id = "scene";
+    canvas.setAttribute("aria-hidden", "true");
+    host.appendChild(canvas);
     const still = stillRequested();
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     container.classList.toggle("still", still);
-    const scene = new LanternScene(canvas, { still, reducedMotion });
+    const scene = new PaintingScene(canvas, painting, { still, reducedMotion });
     sceneRef.current = scene;
     scene.start();
 
@@ -62,6 +67,7 @@ export default function LanternPage() {
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("keydown", onKeyDown);
       scene.dispose();
+      canvas.remove();
       sceneRef.current = null;
       leavingRef.current = false;
     };
@@ -77,7 +83,7 @@ export default function LanternPage() {
 
   return (
     <div ref={containerRef} className="lantern-root">
-      <canvas ref={canvasRef} id="scene" aria-hidden="true" />
+      <div ref={hostRef} />
       <div className="shade" aria-hidden="true" />
       <main className="rest" aria-labelledby="place">
         <h1 className="place" id="place" aria-label={title}>
