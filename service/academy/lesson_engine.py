@@ -161,9 +161,8 @@ class LessonEngine:
             raise LessonError(422, "answer exceeds 8 KB")
         if block["kind"] == "choose":
             self._picks(value, block["items"])
-            minimum = block["min_each"]
-            if not minimum <= len(value) <= len(block["items"]) - minimum:
-                raise LessonError(422, "choose enough updates in both groups")
+            # Any set of distinct updates saves, so marking all six (or none) on the way to a choice never errors.
+            # min_each is the page's gate on moving on, not a rule for every click.
         elif block["kind"] == "policy":
             cells = {"TT", "TF", "FT", "FF"}
             if not isinstance(value, dict) or not set(value) <= cells | {"max_days"}:

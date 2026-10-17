@@ -47,9 +47,16 @@ def test_a_signal_can_be_cleared(workspace: SimpleNamespace) -> None:
     assert workspace.client.get(url).json()["answers"]["my_signal"] is None
 
 
+def test_any_set_of_picks_saves_on_the_way(workspace: SimpleNamespace) -> None:
+    """Marking all six, or unmarking all of them, saves; the one-of-each rule is the page's gate on Next."""
+    url = "/api/lessons/cs101-01/state"
+    for picks in ([1, 2, 3, 4, 5, 6], [], [6]):
+        response = workspace.client.put(url, json={"answers": {"gut_picks": picks}})
+        assert response.status_code == 200 and response.json()["answers"]["gut_picks"] == picks
+
+
 @pytest.mark.parametrize("body", [
     {"step": -1}, {"step": 11}, {"step": True}, {"step": "1"}, {"answers": {"made_up": "x"}},
-    {"answers": {"gut_picks": []}}, {"answers": {"gut_picks": [1, 2, 3, 4, 5, 6]}},
     {"answers": {"gut_picks": [1, 1]}}, {"answers": {"gut_picks": [7]}},
     {"answers": {"gut_picks": [True]}}, {"answers": {"gut_picks": "1"}},
     {"answers": {"my_signal": {"name": "print", "has": [1]}}},
