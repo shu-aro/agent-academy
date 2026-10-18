@@ -27,6 +27,7 @@ export default defineConfig({
     proxy: {
       "/api": {
         target: "http://127.0.0.1:8765",
+        ws: true,
         configure: (proxy) => {
           // Only this page's own requests get the token. A request another site's page sends here (a cross-site
           // form or a no-cors fetch) arrives with a foreign Origin or Sec-Fetch-Site and goes on without it, so

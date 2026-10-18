@@ -3,13 +3,14 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import gsap from "gsap";
 
 import { ApiError, api } from "../api";
-import CodeEditor from "../lesson/CodeEditor";
+import Playground from "../lesson/Playground";
+import type { SendInput } from "../lesson/Terminal";
 import { PaintedBackdrop } from "../lesson/PaintedBackdrop";
 import Tutor from "../lesson/Tutor";
 import { LessonQuestions, StepFeedback } from "../lesson/Feedback";
 import { CardGrid, CheckBlock, Decide, Deeper, InlineCode, PolicyTable, Predict, Setup, Shell, SignalBlock, Task, WriteBox } from "../lesson/blocks";
 import { Highlighted, Prose } from "../lesson/text";
-import type { Block, CheckReport, Lesson, LessonState, Policy, RunResult, Signal, Step, Update } from "../lesson/types";
+import type { Block, CheckReport, Lesson, LessonState, Policy, Signal, Step, Update } from "../lesson/types";
 import "./lesson.css";
 
 type Stage = "cards" | "example" | "work" | "policy";
@@ -18,7 +19,7 @@ type Of<K extends Block["kind"]> = Extract<Block, { kind: K }>;
 const WORK = new Set<Block["kind"]>(["setup", "shell", "task", "check"]);
 const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const typing = (t: EventTarget | null) =>
-  t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable || Boolean(t.closest(".cm-editor")));
+  t instanceof HTMLElement && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable || Boolean(t.closest(".monaco-editor, .xterm, .splitter")));
 
 /** What the right side shows at a step. Once the lesson reaches his editor it stays there, except for cards and
  *  plain-text previews; before that, a Python sample is shown large on its own. Steps with neither inherit. */
@@ -80,7 +81,6 @@ export default function LessonPage() {
   const [state, setState] = useState<LessonState | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const [step, setStep] = useState(0);
-  const [runs, setRuns] = useState<RunResult[]>([]);
   const [running, setRunning] = useState(false);
   const [checking, setChecking] = useState(false);
   const [report, setReport] = useState<CheckReport | null>(null);
@@ -93,6 +93,8 @@ export default function LessonPage() {
   const forest = useRef<PaintedBackdrop | null>(null);
   const morph = useRef<HTMLElement | null>(null);
   const prevStage = useRef<Stage | null>(null);
+  const terminalInput = useRef<SendInput>(async () => { throw new Error("Set up your project and wait for the terminal to connect."); });
+  const registerInput = useCallback((send: SendInput) => { terminalInput.current = send; }, []);
   const flushEdits = useRef<() => Promise<void>>(() => Promise.resolve());
   const registerFlush = useCallback((fn: () => Promise<void>) => {
     flushEdits.current = fn;
@@ -279,12 +281,10 @@ export default function LessonPage() {
     (command: string | null = lastCommand) => {
       if (!lesson || !command || running) return;
       setRunning(true);
+      setSaveError(null);
       flushEdits.current()
-        .then(() => api<RunResult>(`/api/lessons/${lesson.id}/run`, { method: "POST", body: JSON.stringify({ command }) }))
-        .then((r) => setRuns((rs) => [...rs.slice(-5), r]))
-        .catch((e: unknown) =>
-          setRuns((rs) => [...rs.slice(-5), { command, exit_code: null, stdout: "", stderr: e instanceof Error ? e.message : "The run failed.", duration_ms: 0, timed_out: false }]),
-        )
+        .then(() => terminalInput.current(command + "\r"))
+        .catch((e: unknown) => setSaveError(e instanceof Error ? e.message : "The terminal couldn't run that command."))
         .finally(() => setRunning(false));
     },
     [lesson, lastCommand, running],
@@ -402,7 +402,7 @@ export default function LessonPage() {
       case "setup":
         return <Setup key={i} file={b.file} repo={lesson?.learner_repo ?? ""} ready={ready} busy={settingUp} onSetup={setup} />;
       case "shell":
-        return <Shell key={i} block={b} running={running} onRun={(c) => run(c)} />;
+        return <Shell key={i} block={b} running={running} onRun={() => run(b.commands.join("\r"))} />;
       case "task":
         return <Task key={i} block={b} />;
       case "signal":
@@ -452,7 +452,9 @@ export default function LessonPage() {
       </header>
 
       {lesson && current ? (
-        <>
+        <div className="lesson-layout">
+          <div className="lesson-left">
+          <div className="lesson-slides">
           <main className="panel" aria-labelledby="step-title">
             <p className="count">
               Step {step + 1} of {total}
@@ -525,49 +527,15 @@ export default function LessonPage() {
                 </code>
               </pre>
             ) : null}
-            {stage === "work" && target ? (
-              <div className="work">
-                <CodeEditor lessonId={lesson.id} file={target} registerFlush={registerFlush} reloadKey={reloadKey} onRun={() => run()} onMissing={() => setReady(false)} />
-                <div className="term" aria-live="polite">
-                  <div className="bar">
-                    <span>Output</span>
-                    {runs.length ? (
-                      <button type="button" onClick={() => setRuns([])}>
-                        Clear
-                      </button>
-                    ) : null}
-                  </div>
-                  <div className="out">
-                    {runs.length === 0 ? <p className="empty">Run your file and its output lands here.</p> : null}
-                    {runs.map((r, i) => {
-                      const errLines = r.stderr.trimEnd().split("\n");
-                      const last = errLines.pop();
-                      return (
-                        <div key={i} className="run">
-                          <p className="cmd">
-                            <i>$</i> {r.command}
-                          </p>
-                          {r.stdout ? <pre className="stdout">{r.stdout}</pre> : null}
-                          {r.stderr.trim() ? (
-                            <pre className="stderr">
-                              {errLines.join("\n")}
-                              {errLines.length ? "\n" : ""}
-                              <mark>{last}</mark>
-                              {i === runs.length - 1 ? <span className="read">Read this line first</span> : null}
-                            </pre>
-                          ) : null}
-                          {r.timed_out ? <p className="stderr">It ran too long and was stopped.</p> : null}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-            ) : null}
           </section>
 
+          </div>
           <Tutor lessonId={lesson.id} step={step} context={askContext} />
-        </>
+          </div>
+          <Playground key={lesson.id} lessonId={lesson.id} target={
+            current.blocks.find((b): b is Of<"task"> => b.kind === "task")?.file ?? target
+          } ready={ready} reloadKey={reloadKey} registerFlush={registerFlush} registerInput={registerInput} onRun={() => run()} />
+        </div>
       ) : (
         <p className="loading">Loading the lesson…</p>
       )}

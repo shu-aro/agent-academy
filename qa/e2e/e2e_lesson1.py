@@ -78,25 +78,30 @@ with sync_playwright() as p:
         expect(page.locator(".step-title")).to_have_text("Run it")
         page.get_by_role("button", name="Set up my Scout folder").click()
         expect(page.locator(".setup.ok")).to_contain_text("is ready", timeout=8000)
-        expect(page.locator(".cm-content")).to_contain_text("print(headline)", timeout=8000)
+        expect(page.locator(".file-pane:not([hidden]) .view-lines")).to_contain_text("print(headline)", timeout=8000)
         page.locator(".shell button.act").click()
-        expect(page.locator(".term .stdout").last).to_contain_text("Launches self-serve plan for teams under 20", timeout=10000)
+        expect(page.locator(".term .xterm-accessibility-tree").last).to_contain_text("Launches self-serve plan for teams under 20", timeout=10000)
     stage("05-run-it", s5, page)
 
     def s6():
         page.locator(".fwd").click()
         expect(page.locator(".step-title")).to_have_text("The fork in the road")
-        page.locator(".cm-content").click()
+        page.locator(".file-pane:not([hidden]) .view-lines").click()
         page.keyboard.press("Meta+ArrowDown")
         page.keyboard.press("Enter")
-        page.keyboard.type('if has_source:\n')
-        page.keyboard.type('print("Worth a look")\n')
-        page.keyboard.press("Backspace")  # CodeMirror auto-indents; step back out for else
-        page.keyboard.type('else:\n')
+        page.keyboard.type('if has_source:')
+        page.keyboard.press('Enter')
+        page.keyboard.type('print("Worth a look")')
+        page.keyboard.press('Enter')
+        page.keyboard.press("Backspace")  # Monaco auto-indents; step back out for else
+        page.keyboard.type('else:')
+        page.keyboard.press('Enter')
         page.keyboard.type('print("Skip for now")')
         page.keyboard.press("Meta+Enter")  # straight after typing: the run must see this edit
-        expect(page.locator(".term .stdout").last).to_contain_text("Worth a look", timeout=10000)
+        expect(page.locator(".term .xterm-accessibility-tree").last).to_contain_text("Worth a look", timeout=10000)
         expect(page.locator(".editor .save")).to_have_text("Saved", timeout=6000)
+        text = server(page, "/api/lessons/cs101-01/files/scout.py")["text"]
+        assert text.endswith('if has_source:\n    print("Worth a look")\nelse:\n    print("Skip for now")'), repr(text)
     stage("06-fork", s6, page)
 
     def s7():
@@ -134,7 +139,7 @@ with sync_playwright() as p:
     stage("09-check", s9, page)
 
     def leave_mid_edit():
-        page.locator(".cm-content").click()
+        page.locator(".file-pane:not([hidden]) .view-lines").click()
         page.keyboard.press("Meta+ArrowDown")
         page.keyboard.press("Enter")
         page.keyboard.type("# saved on the way out")

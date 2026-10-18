@@ -43,9 +43,12 @@ def stage(name, fn, page):
     page.screenshot(path=f"{shots}/{name}.png")
 
 def replace_file(page, text):
-    page.locator(".cm-content").click()
+    page.locator(".file-pane:not([hidden]) .view-lines").click()
     page.keyboard.press("Meta+A")
-    page.keyboard.insert_text(text)
+    page.locator(".file-pane:not([hidden]) textarea").evaluate("""(input, text) => {
+        const data = new DataTransfer(); data.setData('text/plain', text);
+        input.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+    }""", text)
 
 with sync_playwright() as p:
     import os
@@ -89,10 +92,10 @@ with sync_playwright() as p:
     def s8_trap():
         page.locator(".fwd").click()
         expect(page.locator(".step-title")).to_have_text("Your policy, in code")
-        expect(page.locator(".setup.ok, .cm-content").first).to_be_visible(timeout=8000)
+        expect(page.locator(".setup.ok, .file-pane:not([hidden]) .view-lines").first).to_be_visible(timeout=8000)
         replace_file(page, TRAP)
         page.locator(".shell button.act").click()
-        expect(page.locator(".term .stdout").last).to_contain_text("Worth a look", timeout=10000)
+        expect(page.locator(".term .xterm-accessibility-tree").last).to_contain_text("Worth a look", timeout=10000)
         page.locator(".fwd").click()
         expect(page.locator(".step-title")).to_have_text("Does Scout follow your policy?")
         page.get_by_role("button", name="Check").click()

@@ -70,11 +70,14 @@ with sync_playwright() as p:
         expect(page.locator(".step-title")).to_have_text("Write into a record")
         page.locator(".fwd").click()
         expect(page.locator(".step-title")).to_have_text("Your Scout, as a record")
-        page.locator(".cm-content").click()
+        page.locator(".file-pane:not([hidden]) .view-lines").click()
         page.keyboard.press("Meta+A")
-        page.keyboard.insert_text(GOOD)
+        page.locator(".file-pane:not([hidden]) textarea").evaluate("""(input, text) => {
+            const data = new DataTransfer(); data.setData('text/plain', text);
+            input.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+        }""", GOOD)
         page.locator(".shell button.act").click()
-        expect(page.locator(".term .stdout").last).to_contain_text("Worth a look", timeout=10000)
+        expect(page.locator(".term .xterm-accessibility-tree").last).to_contain_text("Worth a look", timeout=10000)
     stage("l3-08-reshape", write_record, page)
 
     def check():
