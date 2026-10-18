@@ -36,6 +36,12 @@ class FileBody(Body):
     base_mtime: StrictFloat | None = Field(default=None, allow_inf_nan=False)
 
 
+class WorkspaceFileBody(FileBody):
+    """A relative project path and the text to save there."""
+
+    path: StrictStr
+
+
 class RunBody(Body):
     """One exact command from the authored lesson."""
 
@@ -123,6 +129,21 @@ def install_lesson_routes(app: FastAPI, *, db_path: Path, data_dir: Path, course
     def write_file(lid: str, name: str, body: FileBody) -> dict:
         """Atomically save a target unless its edit version is stale."""
         return engine.write_file(lid, name, body.text, body.base_mtime)
+
+    @app.get("/api/lessons/{lid}/workspace")
+    def workspace(lid: str) -> dict:
+        """List the learner's project files."""
+        return engine.tree(lid)
+
+    @app.get("/api/lessons/{lid}/workspace/file")
+    def workspace_file(lid: str, path: str) -> dict:
+        """Read a project text file and its current edit version."""
+        return engine.read_any(lid, path)
+
+    @app.put("/api/lessons/{lid}/workspace/file")
+    def save_workspace_file(lid: str, body: WorkspaceFileBody) -> dict:
+        """Save project text with the existing optimistic concurrency guard."""
+        return engine.write_any(lid, body.path, body.text, body.base_mtime)
 
     @app.post("/api/lessons/{lid}/run")
     def run(lid: str, body: RunBody) -> dict:
