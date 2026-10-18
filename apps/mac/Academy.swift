@@ -1,6 +1,6 @@
 // Academy for macOS: one window around the local Academy server. Launching starts the server (scripts/academy-up),
 // the page loads with this session's token, and quitting stops the server again. His own ChatGPT can sit beside the
-// lesson (View > ChatGPT, Cmd+Shift+G): a separate web view with its own storage, which the lesson can only type into.
+// lesson (View > ChatGPT, Cmd+G): a separate web view with its own storage, which the lesson can only type into.
 
 import AppKit
 import WebKit
@@ -59,6 +59,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         splash.frame = NSRect(x: 0, y: size.height / 2 - 12, width: size.width, height: 24)
         splash.autoresizingMask = [.width, .minYMargin, .maxYMargin]
         window.contentView!.addSubview(splash)
+
+        // Cmd+G opens or hides ChatGPT even while the page has focus (the web view would otherwise take the key).
+        NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+            guard mods == .command, event.charactersIgnoringModifiers?.lowercased() == "g", let self else { return event }
+            self.toggleChat(nil)
+            return nil
+        }
 
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -224,7 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                      mi("Paste", #selector(NSText.paste(_:)), "v"), mi("Select All", #selector(NSText.selectAll(_:)), "a")])
         add("View", [mi("The Lantern", #selector(goHome(_:)), "1"), mi("The Chart", #selector(goChart(_:)), "2"),
                      mi("Quality Report", #selector(goQuality(_:)), "3"), mi("Veilwood", #selector(goWorld(_:)), "4"), .separator(),
-                     mi("ChatGPT", #selector(toggleChat(_:)), "g", [.command, .shift]), .separator(),
+                     mi("ChatGPT", #selector(toggleChat(_:)), "g"), .separator(),
                      mi("Reload", #selector(reloadPage(_:)), "r"),
                      mi("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])])
         add("Window", [mi("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),

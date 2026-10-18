@@ -30,7 +30,7 @@ Claude's limit resets at 02:30 and Codex's at 04:17. `docs/vision.md` is the bar
 - **Retire the 3D Chart:** delete `ChartScene`, then add a map walkthrough to `qa/e2e`.
 
 ## ChatGPT panel (W16, Claude)
-- **The panel:** a native panel in `apps/mac/Academy.swift`, toggled with ⌘⇧G. It's a WKWebView of chatgpt.com in
+- **The panel:** a native panel in `apps/mac/Academy.swift`, toggled with ⌘G. It's a WKWebView of chatgpt.com in
   its own data store, with a Safari user agent so Google sign-in works. It remembers the last chat.
 - **The button:** "Ask ChatGPT about this step" sends the step text to the panel's composer, and he presses send.
   On no-AI steps it asks for hints only.
