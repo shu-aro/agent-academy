@@ -21,6 +21,20 @@ interface Turn {
   error: string | null;
 }
 
+/** What the step says, for asking ChatGPT about it. */
+export interface AskContext {
+  lesson: string;
+  title: string;
+  text: string;
+  /** A no-AI step (or the debugging after one): ChatGPT is asked for hints only. */
+  handsOn: boolean;
+}
+
+type NativeHandler = { postMessage(value: unknown): void };
+/** The Mac app's bridge to its ChatGPT panel; absent in a plain browser. */
+const chatGPTBridge = (): NativeHandler | undefined =>
+  (window as unknown as { webkit?: { messageHandlers?: { askChatGPT?: NativeHandler } } }).webkit?.messageHandlers?.askChatGPT;
+
 const fromTurns = (turns: Turn[]): Message[] =>
   turns.flatMap((t) => [
     { who: "you" as const, text: t.question },
@@ -39,7 +53,7 @@ function savedSession(lessonId: string): string | null {
 
 /** Claude Code, in tutor mode, at the bottom of the lesson. It sees the step, his file and his last run. When
  *  Claude Code can't answer, Codex does, and the answer says so. Past questions come back after a reload. */
-export default function Tutor({ lessonId, step }: { lessonId: string; step: number }) {
+export default function Tutor({ lessonId, step, context }: { lessonId: string; step: number; context?: AskContext }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -109,6 +123,17 @@ export default function Tutor({ lessonId, step }: { lessonId: string; step: numb
   };
 
   const lastBy = [...messages].reverse().find((m) => m.who === "tutor" && m.text)?.by;
+  const bridge = chatGPTBridge();
+
+  // Put the step and his question into ChatGPT's message box, in the panel beside the lesson. He presses send.
+  const toChatGPT = () => {
+    if (!bridge || !context) return;
+    const q = question.trim();
+    const lines = [`I'm studying "${context.lesson}", the step "${context.title}". Here's the step:`, "", context.text, "", `My question: ${q || "Help me understand this step."}`];
+    if (context.handsOn) lines.push("", "This is a no-AI step: I'm writing this code myself. Give me hints and questions only, never the code.");
+    bridge.postMessage({ text: lines.join("\n") });
+    setQuestion("");
+  };
 
   return (
     <section className={`tutor${open && messages.length ? " open" : ""}`} aria-label="Ask Claude Code about this step">
@@ -150,6 +175,11 @@ export default function Tutor({ lessonId, step }: { lessonId: string; step: numb
           aria-label="Ask Claude Code about this step"
           maxLength={2000}
         />
+        {bridge && context ? (
+          <button type="button" className="gpt" onClick={toChatGPT} title="Put this step and your question into ChatGPT, in the panel beside the lesson">
+            ChatGPT
+          </button>
+        ) : null}
         <button type="submit" disabled={busy || !question.trim()} aria-label="Ask">
           {busy ? <span className="thinking" /> : <kbd>Enter</kbd>}
         </button>

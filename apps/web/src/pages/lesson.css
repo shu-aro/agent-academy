@@ -1265,6 +1265,24 @@
   color: var(--mist-3);
 }
 
+.lesson-root .ask .gpt {
+  min-width: 0;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font: 500 13px/1 var(--f-text);
+  color: var(--mist);
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.lesson-root .ask .gpt:hover,
+.lesson-root .ask .gpt:focus-visible {
+  color: var(--grace-hi);
+  border-color: rgba(242, 199, 106, 0.5);
+  outline: none;
+}
+
 .lesson-root .talk {
   position: absolute;
   left: 0;

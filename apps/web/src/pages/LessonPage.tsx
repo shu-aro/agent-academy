@@ -4,7 +4,7 @@ import gsap from "gsap";
 
 import { ApiError, api } from "../api";
 import CodeEditor from "../lesson/CodeEditor";
-import { ForestBackdrop } from "../lesson/ForestBackdrop";
+import { PaintedBackdrop } from "../lesson/PaintedBackdrop";
 import Tutor from "../lesson/Tutor";
 import { LessonQuestions, StepFeedback } from "../lesson/Feedback";
 import { CardGrid, CheckBlock, Decide, Deeper, InlineCode, PolicyTable, Predict, Setup, Shell, SignalBlock, Task, WriteBox } from "../lesson/blocks";
@@ -90,7 +90,7 @@ export default function LessonPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [checkError, setCheckError] = useState<string | null>(null);
   const canvas = useRef<HTMLCanvasElement | null>(null);
-  const forest = useRef<ForestBackdrop | null>(null);
+  const forest = useRef<PaintedBackdrop | null>(null);
   const morph = useRef<HTMLElement | null>(null);
   const prevStage = useRef<Stage | null>(null);
   const flushEdits = useRef<() => Promise<void>>(() => Promise.resolve());
@@ -123,13 +123,13 @@ export default function LessonPage() {
       .catch(() => setReady(false));
   }, [lesson, target, reloadKey]);
 
-  // ---------- the forest ----------
+  // ---------- the painted glade behind the lesson ----------
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
-    let f: ForestBackdrop;
+    let f: PaintedBackdrop;
     try {
-      f = new ForestBackdrop(c, reduce());
+      f = new PaintedBackdrop(c, reduce());
     } catch {
       return;
     }
@@ -371,6 +371,20 @@ export default function LessonPage() {
   const signal = (answers.my_signal ?? null) as Signal | null;
   const fields = items[0] ? Object.keys(items[0]) : [];
   const number = Number(id.slice(-2)) || 1;
+
+  // The step in plain words, for asking ChatGPT about it. No-AI holds from a hands task until his checks pass.
+  const askContext = useMemo(() => {
+    const cur = lesson?.steps[step];
+    if (!lesson || !cur) return undefined;
+    const text = cur.blocks
+      .map((b) => ("code" in b && typeof b.code === "string" ? "```\n" + b.code + "\n```" : "text" in b && typeof b.text === "string" ? b.text : "prompt" in b && typeof b.prompt === "string" ? b.prompt : ""))
+      .filter(Boolean)
+      .join("\n\n");
+    const graded = state?.last_check?.results.filter((r) => r.role === "graded") ?? [];
+    const passed = graded.length > 0 && graded.every((r) => r.passed);
+    const handsOn = !passed && lesson.steps.slice(0, step + 1).some((s) => s.blocks.some((b) => b.kind === "task" && b.zone === "hands"));
+    return { lesson: `Lesson ${number} · ${lesson.title}`, title: cur.title, text, handsOn };
+  }, [lesson, step, state, number]);
   const visited = Math.max(state?.step ?? 0, step);
 
   const leftBlock = (b: Block, i: number) => {
@@ -552,7 +566,7 @@ export default function LessonPage() {
             ) : null}
           </section>
 
-          <Tutor lessonId={lesson.id} step={step} />
+          <Tutor lessonId={lesson.id} step={step} context={askContext} />
         </>
       ) : (
         <p className="loading">Loading the lesson…</p>

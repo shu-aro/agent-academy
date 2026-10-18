@@ -1,5 +1,6 @@
 // Academy for macOS: one window around the local Academy server. Launching starts the server (scripts/academy-up),
-// the page loads with this session's token, and quitting stops the server again. No browser, no network.
+// the page loads with this session's token, and quitting stops the server again. His own ChatGPT can sit beside the
+// lesson (View > ChatGPT, Cmd+Shift+G): a separate web view with its own storage, which the lesson can only type into.
 
 import AppKit
 import WebKit
@@ -8,9 +9,12 @@ let repo = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("agent
 let dataDir = URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Library/Application Support/Academy")
 let base = "http://127.0.0.1:8765"
 
-final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var web: WKWebView!
+    var chat: WKWebView!
+    var split: NSSplitView!
+    var chatURL: NSKeyValueObservation?
     let splash = NSTextField(labelWithString: "Lighting the lantern…")
 
     func applicationDidFinishLaunching(_ note: Notification) {
@@ -32,13 +36,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
+        config.userContentController.add(self, name: "askChatGPT")
         web = WKWebView(frame: window.contentView!.bounds, configuration: config)
-        web.autoresizingMask = [.width, .height]
         web.navigationDelegate = self
         web.uiDelegate = self
         web.setValue(false, forKey: "drawsBackground")
         web.isHidden = true
-        window.contentView!.addSubview(web)
+
+        split = NSSplitView(frame: window.contentView!.bounds)
+        split.isVertical = true
+        split.dividerStyle = .thin
+        split.autoresizingMask = [.width, .height]
+        split.addArrangedSubview(web)
+        chat = makeChat()
+        chat.isHidden = true
+        split.addArrangedSubview(chat)
+        window.contentView!.addSubview(split)
 
         splash.font = NSFont.systemFont(ofSize: 15, weight: .medium)
         splash.textColor = NSColor(red: 0.95, green: 0.78, blue: 0.42, alpha: 1)
@@ -74,18 +87,106 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard webView === web else { return }
         splash.isHidden = true
         web.isHidden = false
     }
 
-    /// Stay on the local Academy; anything else opens in the default browser.
+    /// The Academy stays on the local server and anything else opens in the default browser. The ChatGPT panel is
+    /// a browser of its own, so sign-in can go wherever it needs to.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if let url = action.request.url, url.host == "127.0.0.1", url.port == 8765 {
+        if webView === chat {
+            decisionHandler(.allow)
+        } else if let url = action.request.url, url.host == "127.0.0.1", url.port == 8765 {
             decisionHandler(.allow)
         } else {
             if let url = action.request.url { NSWorkspace.shared.open(url) }
             decisionHandler(.cancel)
+        }
+    }
+
+    /// Links that want a new window: sign-in stays in the ChatGPT panel; everything else opens in the browser.
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        guard let url = action.request.url else { return nil }
+        let signIn = ["chatgpt.com", "openai.com", "google.com", "apple.com", "live.com", "microsoftonline.com"]
+        if webView === chat, let host = url.host, signIn.contains(where: { host == $0 || host.hasSuffix("." + $0) }) {
+            chat.load(URLRequest(url: url))
+        } else {
+            NSWorkspace.shared.open(url)
+        }
+        return nil
+    }
+
+    // ---------- ChatGPT beside the lesson ----------
+
+    /// His ChatGPT, in its own persistent storage (never the Academy's), as Safari so Google sign-in works.
+    func makeChat() -> WKWebView {
+        let config = WKWebViewConfiguration()
+        if #available(macOS 14.0, *) {
+            config.websiteDataStore = WKWebsiteDataStore(forIdentifier: UUID(uuidString: "6F1C2B8A-6E0B-4C35-9A51-3A6E9C2D7B11")!)
+        } else {
+            config.websiteDataStore = .nonPersistent()
+        }
+        let view = WKWebView(frame: .zero, configuration: config)
+        view.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15"
+        view.navigationDelegate = self
+        view.uiDelegate = self
+        view.allowsBackForwardNavigationGestures = true
+        // Remember the chat he was in, so the panel reopens there.
+        chatURL = view.observe(\.url) { view, _ in
+            if let url = view.url, url.host == "chatgpt.com" { UserDefaults.standard.set(url.absoluteString, forKey: "lastChatGPT") }
+        }
+        return view
+    }
+
+    @objc func toggleChat(_ sender: Any?) {
+        if chat.isHidden { showChat() } else { chat.isHidden = true }
+    }
+
+    func showChat() {
+        if chat.url == nil {
+            let last = UserDefaults.standard.string(forKey: "lastChatGPT").flatMap { URL(string: $0) }
+            chat.load(URLRequest(url: last ?? URL(string: "https://chatgpt.com/")!))
+        }
+        guard chat.isHidden else { return }
+        chat.isHidden = false
+        split.layoutSubtreeIfNeeded()
+        split.setPosition(split.bounds.width - max(440, split.bounds.width * 0.34), ofDividerAt: 0)
+    }
+
+    /// The lesson asks: open the panel and put the step into ChatGPT's message box. He reads it and presses send;
+    /// nothing is sent for him, and nothing is read back. Only the local Academy page can ask.
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "askChatGPT", message.frameInfo.isMainFrame,
+              message.frameInfo.securityOrigin.host == "127.0.0.1", message.frameInfo.securityOrigin.port == 8765,
+              let body = message.body as? [String: Any], let text = body["text"] as? String,
+              !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        showChat()
+        prefill(String(text.prefix(8000)))
+    }
+
+    /// Type into ChatGPT's message box once it exists (it may still be loading), the way a paste would.
+    func prefill(_ text: String, attempt: Int = 0) {
+        let js = """
+        const box = document.querySelector('div.ProseMirror[contenteditable="true"]') || document.querySelector('#prompt-textarea');
+        if (!box) return false;
+        box.focus();
+        document.execCommand('selectAll', false);
+        const data = new DataTransfer();
+        data.setData('text/plain', text);
+        // ChatGPT's editor handles a paste (and cancels the event); if nothing did, type it instead.
+        const unhandled = box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+        if (unhandled) document.execCommand('insertText', false, text);
+        return true;
+        """
+        chat.callAsyncJavaScript(js, arguments: ["text": text], in: nil, in: .page) { result in
+            if case .success(let done) = result, (done as? Bool) == true {
+                self.window.makeFirstResponder(self.chat)
+            } else if attempt < 30 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.prefill(text, attempt: attempt + 1) }
+            }
         }
     }
 
@@ -122,6 +223,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                      mi("Paste", #selector(NSText.paste(_:)), "v"), mi("Select All", #selector(NSText.selectAll(_:)), "a")])
         add("View", [mi("The Lantern", #selector(goHome(_:)), "1"), mi("The Chart", #selector(goChart(_:)), "2"),
                      mi("Quality Report", #selector(goQuality(_:)), "3"), .separator(),
+                     mi("ChatGPT", #selector(toggleChat(_:)), "g", [.command, .shift]), .separator(),
                      mi("Reload", #selector(reloadPage(_:)), "r"),
                      mi("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control])])
         add("Window", [mi("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
