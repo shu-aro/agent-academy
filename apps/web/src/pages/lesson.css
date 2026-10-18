@@ -1520,3 +1520,58 @@
     transition: none !important;
   }
 }
+
+/* W15: the lesson and its tutor share the left column; his project stays open beside them. */
+.lesson-root .lesson-layout {
+  position: absolute; inset: 76px 24px 24px; z-index: 2;
+  display: grid; grid-template-columns: minmax(420px, 42%) minmax(0, 1fr); gap: 20px;
+}
+.lesson-root .lesson-left { display: flex; flex-direction: column; gap: 16px; min-height: 0; min-width: 0; }
+.lesson-root .lesson-slides { flex: 1; min-height: 0; overflow: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: #31443b transparent; }
+.lesson-root .lesson-layout .panel { position: static; width: auto; padding: 24px; }
+.lesson-root .lesson-layout .blocks { overflow: visible; flex: none; }
+.lesson-root .lesson-layout .stage { position: static; margin-top: 16px; }
+.lesson-root.stage-work .lesson-layout .stage:empty { display: none; }
+.lesson-root .lesson-layout .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lesson-root .lesson-layout .tutor { position: static; flex: none; }
+.lesson-root .lesson-layout .talk { position: static; max-height: 260px; margin-bottom: 8px; }
+.lesson-root .lesson-layout .talk-list { min-height: 0; overflow-y: auto; }
+.lesson-root .playground { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--slab); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.lesson-root .playground-heading, .lesson-root .tree-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--mist); }
+.lesson-root .playground-heading button { color: var(--grace); }
+.lesson-root .playground-body { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; min-height: 0; }
+.lesson-root .playground-body.with-explorer { grid-template-columns: 190px minmax(0, 1fr); }
+.lesson-root .file-tree { overflow: auto; border-right: 1px solid var(--line); font-size: 12px; }
+.lesson-root .file-tree p { padding: 12px; color: var(--mist); }
+.lesson-root .file-tree ul { padding: 8px 0; margin: 0; list-style: none; }
+.lesson-root .file-tree li button { display: block; width: 100%; padding: 6px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lesson-root .file-tree button.selected { background: #f2c76a16; color: var(--grace); }
+.lesson-root .playground-split { display: grid; min-height: 0; min-width: 0; }
+.lesson-root .editors { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.lesson-root .file-tabs { display: flex; flex: none; overflow: auto; border-bottom: 1px solid var(--line); }
+.lesson-root .file-tabs button { padding: 9px 14px; font: 12px var(--f-code); white-space: nowrap; border-right: 1px solid var(--line); }
+.lesson-root .file-tabs button[aria-selected="true"] { box-shadow: inset 0 2px var(--grace); background: #f2c76a0b; color: var(--grace); }
+.lesson-root .file-pane { flex: 1; min-height: 0; }
+.lesson-root .file-pane[hidden] { display: none; }
+.lesson-root .playground .editor { min-width: 0; height: 100%; border: none; border-radius: 0; box-shadow: none; }
+.lesson-root .monaco-host { flex: 1; min-height: 0; }
+.lesson-root .playground .term { min-width: 0; border: none; border-radius: 0; box-shadow: none; }
+.lesson-root .xterm-host { flex: 1; min-height: 0; padding: 8px; overflow: hidden; background: #070f0d; }
+.lesson-root .xterm { height: 100%; }
+.lesson-root .terminal-status { font-size: 11px; color: var(--mist-2); }
+.lesson-root .splitter { cursor: row-resize; background: #14221e; touch-action: none; }
+.lesson-root .splitter:hover, .lesson-root .splitter:focus-visible { background: #7c6943; }
+.lesson-root .playground-empty { padding: 20px; color: var(--mist-2); font-size: 14px; }
+@media (max-width: 1199px) {
+  .lesson-root { overflow-y: auto; }
+  .lesson-root .lesson-layout { position: relative; inset: auto; margin: 76px 20px 20px; display: flex; flex-direction: column; }
+  .lesson-root .lesson-left, .lesson-root .lesson-slides { overflow: visible; }
+  .lesson-root .playground { height: 720px; flex: none; }
+  .lesson-root .lbar { left: 20px; right: 20px; flex-wrap: wrap; gap: 10px; }
+}
+@media (max-width: 600px) {
+  .lesson-root .playground-body.with-explorer { grid-template-columns: 125px minmax(0, 1fr); }
+  .lesson-root .lesson-layout { margin-left: 10px; margin-right: 10px; }
+  .lesson-root .lesson-layout .cards { grid-template-columns: 1fr; }
+  .lesson-root .lbar .ltitle { display: none; }
+}

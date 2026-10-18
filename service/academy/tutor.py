@@ -8,7 +8,7 @@ import re
 import secrets
 import shutil
 import threading
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
 from academy.lesson_engine import LessonEngine, LessonError, reject_symlinks
@@ -68,6 +68,7 @@ class Tutor:
         self.enabled = enabled
         self.lock = threading.Lock()
         self.cleanups: set[asyncio.Task] = set()
+        self.terminal_tail: Callable[[str], str] = lambda lid: ""
 
     def acquire(self) -> Lease:
         """Refuse live calls while the tutor is switched off, and run one call at a time."""
@@ -119,6 +120,7 @@ class Tutor:
             "step_text": "\n\n".join(rendered), "current_files": files,
             "his_decisions": self.engine.check_state(lid),
             "recent_conversation": self.history(lid, limit=4),
+            "terminal_tail": self.terminal_tail(lid),
             "last_run": run, "last_check": state["last_check"], "question": question,
         }
         return json.dumps(context, ensure_ascii=False), zone

@@ -22,7 +22,7 @@ def workspace(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Simpl
     from academy.tutor import Tutor
 
     monkeypatch.setattr(Tutor, "codex_binary", staticmethod(lambda: None))
-    home = Path.home() / (".academy-w14-test-" + uuid.uuid4().hex)
+    home = Path.home() / "Library/Caches" / ("academy-test-" + uuid.uuid4().hex)
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
     course = tmp_path / "course"

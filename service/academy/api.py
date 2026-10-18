@@ -15,8 +15,8 @@ import re
 import secrets
 import sqlite3
 import stat
-from collections.abc import Awaitable, Callable, Iterator
-from contextlib import contextmanager
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import asynccontextmanager, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -33,6 +33,7 @@ from academy.lesson_api import install_lesson_routes
 from academy.research.store import SnapshotStore
 from academy.research.text import contains_quote
 from academy.runner import MISSION_ID, load_manifest, register_mission
+from academy.terminal import Terminals, install_terminal_route
 
 _LOCAL_HOSTS = ("127.0.0.1", "localhost")
 _HOST_NAMES = frozenset({"127.0.0.1", "localhost", "::1"})
@@ -156,7 +157,15 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str,
     missions_dir = Path(missions_dir)
     snapshots = SnapshotStore(data_dir)
 
-    app = FastAPI(title="Academy API", docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        """Close and reap the playground shells before server shutdown completes."""
+        try:
+            yield
+        finally:
+            await app.state.terminals.shutdown()
+
+    app = FastAPI(lifespan=lifespan, title="Academy API", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.middleware("http")
     async def guard(
@@ -368,6 +377,9 @@ def create_app(*, db_path: Path, data_dir: Path, missions_dir: Path, token: str,
     repository = Path(__file__).resolve().parents[2]
     install_lesson_routes(app, db_path=db_path, data_dir=data_dir, course_dir=course_dir or repository / "course",
                           repository=repository, tutor_enabled=tutor_enabled)
+    terminals = app.state.terminals = Terminals(app.state.lesson_engine)
+    app.state.tutor.terminal_tail = terminals.tail
+    install_terminal_route(app, token, terminals)
 
     if web_dir is not None and (Path(web_dir) / "index.html").is_file():
         site = Path(web_dir).resolve()
