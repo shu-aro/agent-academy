@@ -1,0 +1,264 @@
+.world-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #0b0d08;
+  color: var(--vellum);
+  font-family: var(--f-text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.world-root .world-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.world-root .world-canvas:active {
+  cursor: grabbing;
+}
+
+/* Black until the world has loaded; then it lifts and the camera swoops down behind him. */
+.world-root .veil {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  background: #050604;
+  transition: opacity 1.4s var(--ease);
+  pointer-events: none;
+}
+
+.world-root .veil p {
+  font: 600 13px/1 var(--f-title);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--grace);
+  animation: world-breathe 2.4s ease-in-out infinite;
+}
+
+.world-root.ready .veil {
+  opacity: 0;
+}
+
+@keyframes world-breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* Everything over the world sits in a soft shade so it reads on bright meadow and pale sky alike. */
+.world-root .hud,
+.world-root .keys,
+.world-root .prompt,
+.world-root .toast {
+  position: fixed;
+  z-index: 3;
+  text-shadow: 0 1px 2px rgba(10, 12, 4, 0.7), 0 0 18px rgba(10, 12, 4, 0.55);
+}
+
+.world-root .hud {
+  top: clamp(18px, 3.4vh, 34px);
+  left: clamp(20px, 3.6vw, 52px);
+}
+
+.world-root .hud h1 {
+  font: 600 22px/1 var(--f-title);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #fff3d2;
+}
+
+.world-root .hud p {
+  margin-top: 8px;
+  font: 500 14px/1 var(--f-text);
+  color: rgba(255, 246, 222, 0.88);
+}
+
+.world-root .hud b {
+  color: var(--grace);
+}
+
+.world-root .prompt {
+  left: 50%;
+  bottom: clamp(70px, 12vh, 120px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 18px 11px 12px;
+  border-radius: 10px;
+  background: rgba(8, 10, 6, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font: 500 15px/1 var(--f-text);
+  color: #fff5da;
+  animation: world-rise 0.35s var(--out);
+}
+
+.world-root .prompt b {
+  color: var(--grace-hi);
+  font-weight: 600;
+}
+
+.world-root kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid rgba(255, 236, 190, 0.5);
+  border-radius: 6px;
+  font: 600 12px/1 var(--f-text);
+  color: #fff3d2;
+  background: rgba(255, 236, 190, 0.08);
+  text-shadow: none;
+}
+
+.world-root .rest-card {
+  position: fixed;
+  z-index: 4;
+  right: clamp(20px, 4vw, 64px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(400px, 88vw);
+  padding: 26px 28px 24px;
+  border: 1px solid rgba(242, 199, 106, 0.28);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(10, 12, 7, 0.86), rgba(8, 10, 6, 0.8));
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+  animation: world-rise 0.5s var(--out);
+}
+
+.world-root .rest-card .eb {
+  font: 500 12.5px/1 var(--f-text);
+  color: var(--mist);
+}
+
+.world-root .rest-card h2 {
+  margin-top: 12px;
+  font: 600 25px/1.2 var(--f-text);
+  color: #fff3d2;
+}
+
+.world-root .rest-card .plain {
+  margin-top: 12px;
+  font: 400 15.5px/1.5 var(--f-text);
+  color: var(--vellum-2);
+}
+
+.world-root .rest-card .ev {
+  margin-top: 10px;
+  font: 500 14px/1.4 var(--f-text);
+  color: var(--grace);
+}
+
+.world-root .rest-card .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  align-items: center;
+  margin-top: 20px;
+}
+
+.world-root .rest-card .go {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 16px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #f7d98c, #ddae4e);
+  color: #1d1406;
+  font: 600 15px/1 var(--f-text);
+  text-decoration: none;
+}
+
+.world-root .rest-card .go kbd {
+  border-color: rgba(29, 20, 6, 0.4);
+  color: #1d1406;
+  background: rgba(29, 20, 6, 0.08);
+}
+
+.world-root .rest-card .stay {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  border: 0;
+  font: 500 14px/1 var(--f-text);
+  color: var(--mist);
+  cursor: pointer;
+}
+
+.world-root .rest-card .go:focus-visible,
+.world-root .rest-card .stay:focus-visible {
+  outline: 2px solid var(--grace-hi);
+  outline-offset: 3px;
+}
+
+.world-root .toast {
+  left: 50%;
+  top: clamp(80px, 14vh, 140px);
+  transform: translateX(-50%);
+  max-width: min(560px, 88vw);
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: rgba(8, 10, 6, 0.6);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font: 500 15px/1.4 var(--f-text);
+  color: #fff3d2;
+  text-align: center;
+  animation: world-rise 0.35s var(--out);
+}
+
+.world-root .keys {
+  right: clamp(20px, 3.6vw, 52px);
+  bottom: clamp(16px, 3vh, 28px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  font: 500 13px/1 var(--f-text);
+  color: rgba(255, 246, 222, 0.85);
+}
+
+.world-root .keys span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+@keyframes world-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+.world-root .rest-card {
+  animation-name: world-card;
+}
+
+@keyframes world-card {
+  from {
+    opacity: 0;
+    transform: translate(16px, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-root *,
+  .world-root *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}

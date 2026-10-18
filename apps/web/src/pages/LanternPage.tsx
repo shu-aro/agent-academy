@@ -58,6 +58,7 @@ export default function LanternPage() {
       const k = e.key.toLowerCase();
       if (k === "enter") go();
       if (k === "c") navigate("/chart");
+      if (k === "w") navigate("/world");
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onPointerMove);
@@ -114,6 +115,10 @@ export default function LanternPage() {
           <span className="next">{nextLine}</span>
         </button>
         <nav className="paths" aria-label="Elsewhere">
+          <a href="#/world">
+            Walk Veilwood
+            <kbd aria-hidden="true">W</kbd>
+          </a>
           <a href="#/chart">
             {lantern.chartLabel}
             <kbd aria-hidden="true">C</kbd>
