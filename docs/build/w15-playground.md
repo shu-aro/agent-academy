@@ -10,12 +10,17 @@ services, no API keys; npm packages are fine, pinned to exact versions.
 
 ## Phase 1: the server
 
+Writes: `service/academy/lesson_api.py`, `service/academy/terminal.py` (new), `service/academy/tutor.py`,
+`service/academy/api.py` (to hand the session token and a shutdown hook to the terminal route),
+`service/tests/test_workspace_api.py`, `service/tests/test_terminal.py`, and `service/tests/conftest.py` if a
+fixture is needed. Add a Python dependency only if FastAPI's WebSockets truly need one; say so in the handoff.
+
 ### Workspace routes (`service/academy/lesson_api.py`)
 The engine already has the helpers (`LessonEngine.workspace_path`, `tree`, `read_any`, `write_any`); wire them up.
 - `GET /api/lessons/{lid}/workspace` returns `engine.tree(lid)`.
 - `GET /api/lessons/{lid}/workspace/file?path=<rel>` returns `engine.read_any(lid, rel)`.
 - `PUT /api/lessons/{lid}/workspace/file` with `{path, text, base_mtime}` returns `engine.write_any(...)`.
-- `LessonError` maps to its status with `{"detail": message}`, like the existing routes.
+- `LessonError` maps to its status with the same error shape the existing lesson routes use (`{"error": message}`).
 
 ### The terminal (`service/academy/terminal.py`, a WebSocket at `/api/lessons/{lid}/terminal`)
 HTTP middleware does not run for WebSockets, so this route checks everything itself, before spawning anything:
